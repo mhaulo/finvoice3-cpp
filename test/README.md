@@ -39,11 +39,14 @@ Useful filters, supported by both Catch2 versions:
 ./test/test '[schema]'
 ./test/test '[serialization]'
 ./test/test '[regression]'
+./test/test '[boundaries]'
+./test/test '[raw-api]'
 ```
 
-The missing-invoice-number test deliberately exercises validation failure. The
-library currently prints its expected validation diagnostic even when that test
-passes; use the Catch2 summary to determine the suite result.
+Expected validation failures are checked explicitly. The test helper captures
+the boolean validation wrapper's stdout diagnostic and restores the stream, so
+successful negative tests do not print misleading error messages. Actual failing
+assertions still report their diagnostics through Catch2.
 
 ## Foundation suites
 
@@ -87,6 +90,44 @@ are tested separately without those workarounds.
 
 The shared `subrowInvoice()` fixture selects only the subrow branch of the
 schema's row choice and has its own passing schema-validation control.
+
+## Schema boundaries and negative validation
+
+`tst_schema_boundaries.cpp` uses named, table-driven sections, available through
+`[boundaries]` and more specific tags:
+
+| Filter | Coverage |
+| --- | --- |
+| `[lengths]` | Minimum, maximum and adjacent invalid lengths for names, identifiers, free text, quantities and BFI/account fields |
+| `[amounts]` | Ordinary/unit amounts versus EPI precision, signs, decimal separators and integer/fractional limits |
+| `[numbers]` | Percentage and exchange-rate patterns |
+| `[dates]` | Eight-digit Finvoice dates versus XML Schema dateTime timestamps |
+| `[codes]` | Origin/type codes, country/VAT patterns, remittance references and attachment identifiers |
+| `[attributes]` | Required, optional, missing, empty, enumerated, length-limited and unexpected attributes |
+| `[occurrences]` | Required root/leaf elements, optional containers, finite maxima and repeated unbounded elements |
+| `[choices]` | Each VAT-point branch, both/neither branch, absent optional choice, ordinary rows, repeated subrows and illegal mixed rows |
+| `[raw-api]` | Invalid values/attributes accepted unchanged by setters but rejected by explicit validation after rebuilding |
+
+Every mutation starts with a complete invoice that first passes authoritative
+schema validation. Most boundary cases then edit exactly one aspect of its XML
+snapshot through the public `getDocument()` API. This deliberately separates
+schema/validator behavior from the constructor and compaction defects exercised
+by `[regression]`. The `[raw-api]` cases instead modify the tag model through
+setters and rebuild, providing end-to-end coverage of that path too.
+
+Both the independent schema helper and `Finvoice3::validate()` check each mutated
+document. Negative cases must produce a schema-validity exception, not merely a
+parse failure, and both diagnostics must name the relevant element or attribute.
+The unchanged baseline validates first, preventing missing schemas or broken
+fixtures from passing as expected negative results.
+
+Expectations follow this bundled XSD, not stricter business assumptions. For
+example, quantities are length-limited strings; country/currency and many code
+fields have patterns rather than complete enumerated code lists; percentages
+are not capped at 100; an eight-digit Finvoice date does not guarantee a real
+calendar date. Totals, IBAN/reference checksums and external operator rules are
+not validated by these tests. The accepted cases explicitly exercise some of
+these distinctions.
 
 Shared helpers live in `support/`. `catch.h` selects the available Catch2 macro
 header. `xmlhelpers` validates serialized XML independently of the library's

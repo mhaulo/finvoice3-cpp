@@ -69,7 +69,7 @@ TEST_CASE("Schema helpers reject a missing required invoice number",
     invoice->build();
 
     REQUIRE_THROWS_AS(TestSupport::validateXml(invoice->toString()), xmlpp::exception);
-    REQUIRE_FALSE(invoice->validate(TestSupport::schemaPath()));
+    REQUIRE_FALSE(TestSupport::validateInvoice(*invoice).valid);
 }
 
 TEST_CASE("Invoice fixtures own independent models", "[unit][fixtures][foundation]")
