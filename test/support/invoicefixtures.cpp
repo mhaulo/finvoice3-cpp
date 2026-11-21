@@ -1,6 +1,7 @@
 #include "invoicefixtures.h"
 
 #include "invoicerow.h"
+#include "subinvoicerow.h"
 #include "vatspecificationdetails.h"
 
 #include <stdexcept>
@@ -200,6 +201,18 @@ std::unique_ptr<Finvoice3> finnishB2bInvoice()
                               "24,00", "124,00").release());
     root.addSubtag(invoiceRow("2", "Asennus", "1", "25,00", "25,00",
                               "6,00", "31,00").release());
+    return invoice;
+}
+
+std::unique_ptr<Finvoice3> subrowInvoice()
+{
+    auto invoice = minimalInvoice();
+    Tag &row = requireSubtag(*invoice->root(), "InvoiceRow");
+    // InvoiceRowType is a choice: ordinary fields and subrows cannot coexist.
+    setValue(row, "ArticleName", "");
+    auto subrow = std::make_unique<SubInvoiceRow>();
+    setValue(*subrow, "SubArticleName", "Service");
+    row.addSubtag(subrow.release());
     return invoice;
 }
 

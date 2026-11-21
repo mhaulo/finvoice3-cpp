@@ -14,6 +14,8 @@ Tag& requireSubtag(Tag &parent, const std::string &name, bool recursive = false)
 // Each call returns a fresh, unbuilt invoice owned exclusively by the caller.
 std::unique_ptr<Finvoice3> minimalInvoice();
 std::unique_ptr<Finvoice3> finnishB2bInvoice();
+// Minimal fixture using only the SubInvoiceRow alternative, not mixed row fields.
+std::unique_ptr<Finvoice3> subrowInvoice();
 
 } // namespace TestSupport
 

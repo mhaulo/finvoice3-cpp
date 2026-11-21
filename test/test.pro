@@ -7,6 +7,8 @@ CONFIG += c++17
 SOURCES = main.cpp \
         support/invoicefixtures.cpp \
         support/xmlhelpers.cpp \
+        tst_schema_mapping.cpp \
+        tst_schema_regressions.cpp \
         tst_schema_validation.cpp \
         tst_serialization.cpp \
         tst_tags.cpp \
@@ -40,4 +42,5 @@ unix: CONFIG += link_pkgconfig
 unix: PKGCONFIG += libxml++-2.6
 
 DISTFILES += \
+    README.md \
     support/test_config.h.in

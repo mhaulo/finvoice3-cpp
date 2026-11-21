@@ -38,6 +38,7 @@ Useful filters, supported by both Catch2 versions:
 ./test/test '[unit]'
 ./test/test '[schema]'
 ./test/test '[serialization]'
+./test/test '[regression]'
 ```
 
 The missing-invoice-number test deliberately exercises validation failure. The
@@ -52,6 +53,40 @@ passes; use the Catch2 summary to determine the suite result.
 | `tst_serialization.cpp` | Well-formed XML and deterministic fixture serialization |
 | `tst_tags.cpp` | Direct, recursive and missing lookup; safe fixture lookup failure |
 | `tst_version.cpp` | Agreement between string, numeric and compile-time versions |
+
+## Schema-defect regressions
+
+These tests assert schema-correct behavior, not the current defective behavior.
+They run by default, have no hidden/expected-failure annotations, and intentionally
+make the overall suite fail until the corresponding library defects are fixed.
+`[foundation]` remains available as an independent build/fixture smoke check.
+
+| File / filter | Coverage |
+| --- | --- |
+| `tst_schema_mapping.cpp` / `[mapping]` | All 12 documented incorrect contextual names and all 7 missing default-tree fields |
+| `tst_schema_regressions.cpp` / `[content]` | Definition-header text, optional code attribute and absence of nested code elements |
+| `tst_schema_regressions.cpp` / `[ordering]` | Multiple rows before specification; deliverer/manufacturer field order; shipment subdivision/country ordering |
+| `tst_schema_regressions.cpp` / `[compaction]` | Required empty BFI container, row/subrow headers, factoring identifier, invoice row and empty-valued AnyPartyCode attribute |
+
+Mapping cases validate a positive-control invoice using an explicitly named raw
+tag at the correct schema position **before** checking the built-in constructor.
+They then require a direct lookup of the correct placeholder, populate it, check
+serialized content and validate the full invoice. Each table entry has a named
+Catch2 section, so a failure does not prevent the remaining entries from running.
+
+For empty-content cases, a reference XML copy restores only the expected element
+or attribute. The repaired copy must validate first; the actual library output
+must then preserve the same form without repair. Definition-header content uses
+the same reference-copy approach. These reference controls are not changes to the
+library or to the output under test.
+
+Two narrowly scoped workarounds isolate neighboring defects: department/box
+mapping controls supply a raw delivery postcode, and empty-row-header checks
+supply the missing row-definition value. The postcode and missing-value cases
+are tested separately without those workarounds.
+
+The shared `subrowInvoice()` fixture selects only the subrow branch of the
+schema's row choice and has its own passing schema-validation control.
 
 Shared helpers live in `support/`. `catch.h` selects the available Catch2 macro
 header. `xmlhelpers` validates serialized XML independently of the library's
