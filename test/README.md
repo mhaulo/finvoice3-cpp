@@ -1,0 +1,81 @@
+# Tests
+
+The test application uses Catch2 v2 or v3 and the authoritative schema at
+`lib/Finvoice3.0.xsd`. The existing `test/Finvoice3.0.xsd` copy is not used by
+these tests.
+
+## Building and running
+
+From an empty build directory outside the source tree:
+
+```sh
+qmake6 /path/to/finvoice3-cpp/finvoice3-cpp.pro
+make -j2
+./test/test
+```
+
+Use `qmake` instead of `qmake6` if that is the installed executable. The tests
+require C++17 and the project's usual libxml++ dependencies.
+
+Catch2 is discovered using its `catch2` pkg-config package. Alternatively:
+
+```sh
+qmake6 /path/to/finvoice3-cpp/finvoice3-cpp.pro CATCH2_INSTALL_DIR=/path/to/catch2
+```
+
+Use a separate build directory for each Catch2 installation/version. The custom
+runner in `main.cpp` provides the only main function; do not link `Catch2Main`.
+
+qmake generates `test_config.h` in the test build directory with the absolute
+source path to the schema. The executable can run from any working directory,
+but the source schema must remain available. Re-run qmake if the source tree
+moves. No test writes an invoice or other output file into the working directory.
+
+Useful filters, supported by both Catch2 versions:
+
+```sh
+./test/test '[foundation]'
+./test/test '[unit]'
+./test/test '[schema]'
+./test/test '[serialization]'
+```
+
+The missing-invoice-number test deliberately exercises validation failure. The
+library currently prints its expected validation diagnostic even when that test
+passes; use the Catch2 summary to determine the suite result.
+
+## Foundation suites
+
+| File | Coverage |
+| --- | --- |
+| `tst_schema_validation.cpp` | Valid minimal and Finnish B2B invoices, XML content, missing required number, fixture isolation |
+| `tst_serialization.cpp` | Well-formed XML and deterministic fixture serialization |
+| `tst_tags.cpp` | Direct, recursive and missing lookup; safe fixture lookup failure |
+| `tst_version.cpp` | Agreement between string, numeric and compile-time versions |
+
+Shared helpers live in `support/`. `catch.h` selects the available Catch2 macro
+header. `xmlhelpers` validates serialized XML independently of the library's
+boolean validation wrapper, retaining exception diagnostics. XML assertions use
+XPath and parsed content instead of depending on indentation or attribute order.
+
+## Fixture contracts and known workarounds
+
+- Each factory returns a fresh, exclusively owned, **unbuilt** invoice. Tests can
+  change the model before explicitly calling `build()`.
+- The minimal fixture populates required invoice/payment structures and one row.
+  It also fills an optional BFI name and article name to prevent current
+  compaction from deleting required empty containers. It is a small working
+  baseline, not a test that schema-valid empty forms are preserved.
+- The B2B fixture independently populates parties, postal addresses, transmission
+  details, VAT, distinct invoice/due dates, payment instructions and two rows.
+  Dates, timestamps and amounts are fixed rather than dependent on the clock.
+- `InvoiceDetails` currently omits `VatSpecificationDetails`. The B2B factory
+  explicitly adds the existing class if necessary so unrelated integration tests
+  can reach validation. This does not repair or assert the missing placeholder.
+- Fixture helpers throw descriptive exceptions when an expected tag is missing;
+  they do not silently ignore failed lookups.
+- The factories express known-valid data. They do not calculate totals, enforce
+  setter constraints or implement business-rule validation on the library's behalf.
+
+Defect-specific regressions must exercise the original constructors and empty
+forms directly rather than inheriting a workaround that hides the target defect.

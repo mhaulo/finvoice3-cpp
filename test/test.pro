@@ -4,8 +4,25 @@ CONFIG -= app_bundle
 CONFIG += console
 
 CONFIG += c++17
-SOURCES = tst_finvoice3.cpp \
-        main.cpp
+SOURCES = main.cpp \
+        support/invoicefixtures.cpp \
+        support/xmlhelpers.cpp \
+        tst_schema_validation.cpp \
+        tst_serialization.cpp \
+        tst_tags.cpp \
+        tst_version.cpp
+
+HEADERS += support/catch.h \
+        support/invoicefixtures.h \
+        support/xmlhelpers.h
+
+# Embed the authoritative schema's absolute source path in a generated header.
+# Tests can then run from any working directory, including a shadow build.
+FINVOICE_SCHEMA_PATH = $$clean_path($$PWD/../lib/Finvoice3.0.xsd)
+test_config.input = $$PWD/support/test_config.h.in
+test_config.output = $$OUT_PWD/test_config.h
+QMAKE_SUBSTITUTES += test_config
+INCLUDEPATH += $$OUT_PWD
 
 include(catch-common.pri)
 
@@ -23,4 +40,4 @@ unix: CONFIG += link_pkgconfig
 unix: PKGCONFIG += libxml++-2.6
 
 DISTFILES += \
-    Finvoice3.0.xsd
+    support/test_config.h.in

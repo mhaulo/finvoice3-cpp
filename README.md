@@ -135,6 +135,10 @@ qmake command. This prefix should contain `include/catch2` and, for v3,
 `lib/libCatch2`. The tests provide their own main function, so `Catch2Main`
 is not linked.
 
+See [test/README.md](test/README.md) for suite filters, fixture contracts and
+schema-path configuration. Tests use `lib/Finvoice3.0.xsd`, independently of
+their working directory.
+
 ## Using the library in another project
 
 1. Copy the generated library file (.a or .lib) to your project.
@@ -427,6 +431,11 @@ transfer in `addSubtag()`; adding the same pointer twice or sharing it between
 parents is currently accepted and leads to multiple deletion.
 
 ### Regression-test and documentation gaps
+
+The test-file references in this review describe the original test layout.
+The foundation test refactor subsequently replaced `test/tst_finvoice3.cpp`
+with focused suites and shared fixtures; the former fixture/path/version issues
+are addressed there without changing the library defects described above.
 
 - The trivial build test checks XML parsing, not XSD validity
   (`test/tst_finvoice3.cpp:14-23`). A freshly built empty invoice is not a valid
