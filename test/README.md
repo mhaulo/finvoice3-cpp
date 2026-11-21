@@ -41,6 +41,10 @@ Useful filters, supported by both Catch2 versions:
 ./test/test '[regression]'
 ./test/test '[boundaries]'
 ./test/test '[raw-api]'
+./test/test '[lifecycle]'
+./test/test '[ownership]'
+./test/test '[characterization]'
+./test/test '~[regression]'
 ```
 
 Expected validation failures are checked explicitly. The test helper captures
@@ -133,6 +137,60 @@ Shared helpers live in `support/`. `catch.h` selects the available Catch2 macro
 header. `xmlhelpers` validates serialized XML independently of the library's
 boolean validation wrapper, retaining exception diagnostics. XML assertions use
 XPath and parsed content instead of depending on indentation or attribute order.
+
+## Serialization, tags and object lifecycle
+
+The expanded `tst_serialization.cpp`, `tst_tags.cpp` and `tst_lifecycle.cpp` cover:
+
+- Round trips of special characters, apparent XML, pre-escaped-looking text,
+  Unicode, line breaks and tabs. Assertions inspect reparsed values rather than
+  requiring a particular entity spelling or attribute-quote style.
+- Attribute escaping using the schema's free-form `SchemeVersion` attribute,
+  including an attempted extra-attribute injection. Complete invoice outputs
+  are checked against the authoritative schema.
+- Distinct repeated leaf/row values, insertion order and schema position.
+- Repeated builds with no duplicate roots, children or attributes; omission of
+  unused optional placeholders; preservation of the required empty EPI reference.
+- Agreement between `toXml()` and `build()` for populated, explicitly compacted
+  generic tags. These isolated fragments are not claimed to be valid invoices.
+- Value replacement, attribute/container snapshots, lookup precedence and
+  weights configured **before** insertion into the parent's multiset.
+- Exclusive ownership and nested destruction, exception unwinding, moving an
+  owning `unique_ptr`, and repeated construction/destruction of built and unbuilt
+  fixtures. Instrumented test tags count destructor calls.
+- Validation failure without mutation of the model/XML, followed by correction
+  and a successful rebuild/validation.
+
+### Characterization is not a new contract
+
+Tests tagged `[characterization]` deliberately record current behavior where
+the API contract or repair policy remains undecided:
+
+- Compaction destroys blank model objects and currently ignores a complex
+  container's own attributes when deciding whether it is blank.
+- Model edits do not refresh the built XML until `build()`; direct XML edits do
+  not update the model and are replaced on rebuild. Explicit `compact()` changes
+  the model but leaves the built XML snapshot untouched.
+- Uncompacted `ComplexTag::toXml()` filters blank children whereas its `build()`
+  emits them. The explicitly compacted comparison is covered separately.
+- Attribute lookup currently throws for missing keys, recursive lookup prefers
+  direct matches, and owning types currently advertise copying through C++ type
+  traits.
+
+These assertions are observations, not endorsements of defects or requirements
+to retain unsafe behavior. A deliberate lifecycle/ownership fix may require
+updating the corresponding characterization tests. The schema-correct
+`[regression]` assertions remain separate and are not weakened by these tests.
+
+No test performs an implicit copy of an owning library object: copying could
+double-delete pointers. The traits checks only describe API availability and do
+not establish safe copy semantics. Tests also avoid dereferencing pruned tags,
+sharing an owned pointer between parents, inserting duplicate owning pointers,
+or changing a comparator key while it is inside a multiset. Moving a
+`unique_ptr<Finvoice3>` does not move/copy the `Finvoice3` object itself.
+
+Destructor counts exercise supported ownership paths but are not a substitute
+for separate AddressSanitizer/UndefinedBehaviorSanitizer runs.
 
 ## Fixture contracts and known workarounds
 

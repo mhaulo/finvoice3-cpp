@@ -7,6 +7,7 @@ CONFIG += c++17
 SOURCES = main.cpp \
         support/invoicefixtures.cpp \
         support/xmlhelpers.cpp \
+        tst_lifecycle.cpp \
         tst_schema_boundaries.cpp \
         tst_schema_mapping.cpp \
         tst_schema_regressions.cpp \
