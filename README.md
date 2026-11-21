@@ -117,6 +117,24 @@ In Qt Creator:
 
 Qt Creator will automatically build the library and then the test project.
 
+### Building and running tests
+
+The tests support Catch2 v2 (header-only) and v3 (compiled library). Install
+either version and make its `catch2` pkg-config package available, or pass its
+installation prefix to qmake using `CATCH2_INSTALL_DIR` (also accepted as an
+environment variable). For example, from a separate build directory:
+
+```
+qmake /path/to/finvoice3-cpp/finvoice3-cpp.pro
+make
+./test/test
+```
+
+For a custom installation, add `CATCH2_INSTALL_DIR=/path/to/catch2` to the
+qmake command. This prefix should contain `include/catch2` and, for v3,
+`lib/libCatch2`. The tests provide their own main function, so `Catch2Main`
+is not linked.
+
 ## Using the library in another project
 
 1. Copy the generated library file (.a or .lib) to your project.
@@ -136,4 +154,3 @@ Add these files to you project following the instruction of the build tool of yo
 ## License
 
 This library is licensed under LGPL 2.1; see COPYING for more information.
-
