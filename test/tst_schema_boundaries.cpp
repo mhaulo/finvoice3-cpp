@@ -341,14 +341,14 @@ TEST_CASE("Required optional and enumerated attributes validate independently",
         DYNAMIC_SECTION(example.path << "/@" << example.name << " = "
                         << (example.value ? std::string("'") + example.value + "'" : "absent")) {
             auto invoice = boundaryInvoice();
-            auto &field = requireElement(*invoice->getDocument()->get_root_node(), example.path);
+            auto *field = &requireElement(*invoice->getDocument()->get_root_node(), example.path);
             if (example.value) {
-                field.set_attribute(example.name, example.value);
-                REQUIRE(field.get_attribute(example.name) != nullptr);
-                CHECK(field.get_attribute_value(example.name) == example.value);
+                field->set_attribute(example.name, example.value);
+                REQUIRE(field->get_attribute(example.name) != nullptr);
+                CHECK(field->get_attribute_value(example.name) == example.value);
             } else {
-                field.remove_attribute(example.name);
-                CHECK(field.get_attribute(example.name) == nullptr);
+                field = &TestSupport::removeXmlAttribute(*field, example.name);
+                CHECK(field->get_attribute(example.name) == nullptr);
             }
             checkValidity(*invoice, example.valid, example.name);
         }
@@ -506,7 +506,8 @@ TEST_CASE("Validation diagnostics are captured without changing the output strea
     CHECK(valid.valid);
     CHECK(valid.diagnostics.empty());
 
-    requireElement(*invoice->getDocument()->get_root_node(), "InvoiceDetails/InvoiceDate").remove_attribute("Format");
+    TestSupport::removeXmlAttribute(requireElement(*invoice->getDocument()->get_root_node(),
+                                                  "InvoiceDetails/InvoiceDate"), "Format");
     const auto invalid = TestSupport::validateInvoice(*invoice);
     CHECK(std::cout.rdbuf() == original);
     CHECK_FALSE(invalid.valid);

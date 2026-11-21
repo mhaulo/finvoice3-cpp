@@ -44,6 +44,8 @@ Useful filters, supported by both Catch2 versions:
 ./test/test '[lifecycle]'
 ./test/test '[ownership]'
 ./test/test '[characterization]'
+./test/test '[test-support]'
+./test/test '[reporting]'
 ./test/test '~[regression]'
 ```
 
@@ -51,6 +53,128 @@ Expected validation failures are checked explicitly. The test helper captures
 the boolean validation wrapper's stdout diagnostic and restores the stream, so
 successful negative tests do not print misleading error messages. Actual failing
 assertions still report their diagnostics through Catch2.
+
+## Sanitizer builds
+
+Sanitizers are opt-in; ordinary builds are unchanged. The shared
+`config/sanitizers.pri` instruments **both** the static library and test executable
+with AddressSanitizer and UndefinedBehaviorSanitizer, disables sanitizer recovery
+and preserves frame pointers. A GCC-compatible or Clang qmake toolchain is
+required. From a fresh build directory:
+
+```sh
+qmake6 /path/to/finvoice3-cpp/finvoice3-cpp.pro CONFIG+=debug CONFIG-=release CONFIG+=finvoice_sanitize
+make -j2
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./test/test '~[regression]'
+```
+
+The explicit filter above checks the currently passing suites without confusing
+known schema assertion failures with a sanitizer failure. Omit it to exercise
+the full suite; known schema regressions still produce a nonzero exit. No leak
+or sanitizer suppressions are shipped. Third-party dependency libraries may not
+themselves be instrumented. Leak-check availability depends on the runtime/OS;
+Linux GCC is the validation environment for this project setup.
+
+## Repeatable compiler/Catch2 matrix
+
+The optional `run_matrix.py` runner requires Python 3.8+ and a POSIX make/qmake
+layout. It needs no additional Python packages and does not install compilers or
+dependencies. With no compiler options it selects installed `g++`/`clang++`
+executables; explicitly requesting a missing compiler is an error, not a passed
+or silently skipped configuration. With no Catch2 options it uses system
+pkg-config discovery.
+
+For example, from the source root:
+
+```sh
+python3 test/run_matrix.py --build-root /tmp/opencode --qmake qmake6 --compiler g++ --catch2-prefix v2=/opt/catch2-v2 --catch2-prefix v3=/opt/catch2-v3 --sanitize
+```
+
+Repeat `--compiler clang++` to include Clang when installed. Each compiler/Catch2
+combination gets separate debug and release builds; `--sanitize` adds a debug
+ASan/UBSan build. Repeat `--catch2-pkgconfig LABEL=/path/to/pkgconfig` to test a
+specific pkg-config discovery path instead of a prefix. Labels must be unique.
+`--jobs` controls make parallelism (default 2).
+
+Every invocation creates a fresh directory below `--build-root`; it never reuses,
+cleans or deletes existing builds. Library and test projects are each explicitly
+configured with the chosen compiler, mode and instrumentation. Each test process
+runs away from the source/executable directory, in randomized order with a
+recorded seed (`--seed`, default 12345).
+
+Artifacts include configure/build logs, compiler/qmake version logs, per-row
+JUnit XML, test-process logs and `summary.json`. A row fails on a configure/build
+error, nonzero test exit, missing/malformed report, zero executed tests or reported
+test failures/errors. Failed rows remain failed in the summary and make the
+runner return nonzero; there is no whitelist for the known schema failures.
+The runner continues through independent rows to collect their results.
+
+By default **all tests run**, including the currently failing `[regression]`
+tests, so the current full matrix is expected to report failures. To explicitly
+check only the currently passing suites, append:
+
+```sh
+--test-filter '~[regression]'
+```
+
+The selected filter is recorded in the summary. A filtered green matrix must not
+be presented as a passing full suite. Sanitizer rows additionally enforce leak
+detection and halt-on-error settings; custom runtime options are preserved, but
+these mandatory settings are appended last. No automatic retries are performed.
+
+The runner is CI-provider-independent. A CI job can invoke the same command,
+honor its exit status, and publish the run directory's logs/JUnit/JSON artifacts.
+Windows/native MSVC layouts require a separate runner and are not covered by this
+POSIX automation.
+
+Runner logic has standard-library unit tests, including failure propagation,
+explicit filters, configuration isolation and rejection of empty reports:
+
+```sh
+python3 -m unittest discover -s test -p test_run_matrix.py -v
+```
+
+### Test-system compatibility regressions
+
+`tst_test_support.cpp` covers two issues found by the first JUnit/sanitizer matrix:
+
+- **Locale-sensitive diagnostics:** `Glib::ustring`'s stream operator converts
+  UTF-8 to the active C locale. Catch2 v2's JUnit reporter renders successful
+  assertions too, so comparing valid Unicode values could throw a GLib conversion
+  exception while producing the report. `support/catch.h` now supplies a
+  `Catch::StringMaker<Glib::ustring>` that formats `raw()` UTF-8 through Catch2's
+  standard string formatter. A regression forces the standard C locale with a
+  restoring guard and exercises both explicit formatting and assertion output.
+  Assertions and Unicode inputs are unchanged; no global locale initialization
+  is needed to make the reports pass.
+- **Dependency wrapper leak in XML mutation:** with libxml++ 2.40.1, calling
+  `Element::remove_attribute()` after `set_attribute()` leaks a 16-byte C++
+  wrapper. This reproduced using only a local `xmlpp::Document`, with no FINVOICE3
+  code linked; keeping the attribute did not leak. Thirteen test-only removals
+  accounted for the original 208-byte LeakSanitizer report.
+
+The independent dependency reproducer is:
+
+```cpp
+xmlpp::Document document;
+auto *element = document.create_root_node("Root");
+element->set_attribute("Code", "X");
+element->remove_attribute("Code");
+```
+
+Boundary tests now use `TestSupport::removeXmlAttribute()` instead. This helper
+replaces an unqualified non-root fixture element at the same sibling position,
+copies all remaining attributes and child content, then removes the complete old
+element through the document's normal node-ownership API. It returns the new
+element: pointers/references to the old element and descendants must not be used.
+An absent attribute is a no-op; unsupported namespace/root mutations are rejected
+without changing the document. Helper regressions verify content, sibling order,
+other attributes, repeated removal and those rejection paths.
+
+These are test-system adaptations, not changes to FINVOICE3 implementation or
+validation behavior. No sanitizer suppressions, manual deletion of dependency
+wrappers or disabled leak checks are used. Leak detection remains enabled for
+all sanitizer matrix rows.
 
 ## Foundation suites
 

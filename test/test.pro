@@ -4,6 +4,7 @@ CONFIG -= app_bundle
 CONFIG += console
 
 CONFIG += c++17
+include(../config/sanitizers.pri)
 SOURCES = main.cpp \
         support/invoicefixtures.cpp \
         support/xmlhelpers.cpp \
@@ -14,6 +15,7 @@ SOURCES = main.cpp \
         tst_schema_validation.cpp \
         tst_serialization.cpp \
         tst_tags.cpp \
+        tst_test_support.cpp \
         tst_version.cpp
 
 HEADERS += support/catch.h \
@@ -45,4 +47,6 @@ unix: PKGCONFIG += libxml++-2.6
 
 DISTFILES += \
     README.md \
+    run_matrix.py \
+    test_run_matrix.py \
     support/test_config.h.in

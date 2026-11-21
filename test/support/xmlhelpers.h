@@ -23,6 +23,10 @@ ValidationResult validateInvoice(const Finvoice3 &invoice);
 xmlpp::Element& requireElement(xmlpp::Node &root, const std::string &xpath);
 const xmlpp::Element& requireElement(const xmlpp::Node &root, const std::string &xpath);
 std::string elementText(const xmlpp::Node &root, const std::string &xpath);
+// Test-only mutation for unqualified, non-root fixture elements. Replaces the
+// element to avoid libxml++ 2.40.1's remove_attribute() wrapper leak. References
+// to the original element/descendants are invalidated; use the returned element.
+xmlpp::Element& removeXmlAttribute(xmlpp::Element &element, const std::string &name);
 
 } // namespace TestSupport
 

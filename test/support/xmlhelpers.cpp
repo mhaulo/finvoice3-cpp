@@ -80,4 +80,41 @@ std::string elementText(const xmlpp::Node &root, const std::string &xpath)
     return text ? text->get_content().raw() : std::string();
 }
 
+xmlpp::Element& removeXmlAttribute(xmlpp::Element &element, const std::string &name)
+{
+    auto *parent = dynamic_cast<xmlpp::Element*>(element.get_parent());
+    if (!parent || !element.get_namespace_uri().empty() || !element.get_namespace_prefix().empty()) {
+        throw std::invalid_argument("removeXmlAttribute requires an unqualified non-root element");
+    }
+    const auto attributes = element.get_attributes();
+    for (const auto *attribute : attributes) {
+        if (!attribute->get_namespace_uri().empty() || !attribute->get_namespace_prefix().empty()) {
+            throw std::invalid_argument("removeXmlAttribute requires unqualified attributes");
+        }
+    }
+    if (!element.get_attribute(name)) {
+        return element;
+    }
+
+    // Public node APIs let the document destroy the old element and all its
+    // wrappers together. Do not manually delete document-owned Attribute nodes
+    // or suppress LeakSanitizer diagnostics from remove_attribute().
+    auto *replacement = parent->add_child_before(&element, element.get_name());
+    try {
+        for (const auto *attribute : attributes) {
+            if (attribute->get_name() != name) {
+                replacement->set_attribute(attribute->get_name(), attribute->get_value());
+            }
+        }
+        for (const auto *child : element.get_children()) {
+            replacement->import_node(child, true);
+        }
+    } catch (...) {
+        parent->remove_child(replacement);
+        throw;
+    }
+    parent->remove_child(&element);
+    return *replacement;
+}
+
 } // namespace TestSupport
