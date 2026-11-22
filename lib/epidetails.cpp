@@ -23,7 +23,7 @@
 #include "epipartydetails.h"
 #include "epipaymentinstructiondetails.h"
 
-EpiDetails::EpiDetails() : ComplexTag("EpiDetails", 101)
+EpiDetails::EpiDetails() : ComplexTag("EpiDetails", 102)
 {
     addSubtag(new EpiIdentificationDetails);
     addSubtag(new EpiPartyDetails);

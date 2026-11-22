@@ -27,31 +27,6 @@ that the empty forms discussed in finding 4 are actually permitted by the XSD.
 ### Confirmed defects
 
 
-#### 3. High: built-in ordering can violate xs:sequence
-
-- **Invoice rows versus specification:** `InvoiceRow` has weight 100
-  (`lib/invoicerow.cpp:36`), as does `SpecificationDetails`
-  (`lib/specificationdetails.cpp:25`). The latter is inserted by the root
-  constructor before callers append rows. Equal weights compare equivalent
-  (`lib/tag.cpp:46-49`, `lib/util.h:25-31`), so an appended row follows a populated
-  specification. The XSD requires all `InvoiceRow` elements before
-  `SpecificationDetails` (lines 49-50). A valid baseline became invalid simply
-  by populating `SpecificationFreeText`; this was reproduced.
-- **Delivery country fields:** `lib/deliverydetails.cpp:43-45` assigns
-  `DelivererCountryCode` an earlier weight than `DelivererName` and
-  `DelivererCountrySubdivision`. The schema requires the opposite order
-  (lines 232-234). The same error occurs for `ManufacturerCountryCode` versus
-  `ManufacturerName` and `ManufacturerCountrySubdivision` (source lines 58-60;
-  XSD lines 247-249). These fail when the conflicting fields are populated.
-- **Latent collision:** `ShipmentCountrySubdivision` and `CountryCode` both
-  have weight 4 (`lib/shipmentpostaladdressdetails.cpp:30-31`), although they
-  occupy different sequence positions (XSD lines 212-213). Their current
-  constructor insertion order is correct, so this collision alone is not a
-  demonstrated invalid-output case.
-
-**Recommendation:** assign distinct ordering keys to distinct schema positions;
-only repeated occurrences of the same sequence element should share a key.
-
 #### 4. High: compaction removes content that the schema requires or permits
 
 `Finvoice3::build()` always calls `compact()` (`lib/finvoice3.cpp:70-72`).

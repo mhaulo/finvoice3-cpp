@@ -40,9 +40,9 @@ DeliveryDetails::DeliveryDetails() : ComplexTag("DeliveryDetails", 32)
     addSubtag(new SimpleTag("ClearanceIdentifier", 9));
     addSubtag(new SimpleTag("DeliveryNoteIdentifier", 10));
     addSubtag(new SimpleTag("DelivererIdentifier", 11));
-    addSubtag(new CountryCode("DelivererCountryCode", 12));
-    addSubtag(new SimpleTag("DelivererName", 13));
-    addSubtag(new SimpleTag("DelivererCountrySubdivision", 14));
+    addSubtag(new SimpleTag("DelivererName", 12));
+    addSubtag(new SimpleTag("DelivererCountrySubdivision", 13));
+    addSubtag(new CountryCode("DelivererCountryCode", 14));
     addSubtag(new SimpleTag("DelivererCountryName", 15));
     addSubtag(new SimpleTag("ModeOfTransportIdentifier", 16));
     addSubtag(new SimpleTag("CarrierName", 17));
@@ -55,9 +55,9 @@ DeliveryDetails::DeliveryDetails() : ComplexTag("DeliveryDetails", 32)
     addSubtag(new SimpleTag("PlaceOfDischarge", 24));
     addSubtag(new DestinationName("FinalDestinationName", 25));
     addSubtag(new SimpleTag("ManufacturerIdentifier", 26));
-    addSubtag(new CountryCode("ManufacturerCountryCode", 27));
-    addSubtag(new SimpleTag("ManufacturerName", 28));
-    addSubtag(new SimpleTag("ManufacturerCountrySubdivision", 29));
+    addSubtag(new SimpleTag("ManufacturerName", 27));
+    addSubtag(new SimpleTag("ManufacturerCountrySubdivision", 28));
+    addSubtag(new CountryCode("ManufacturerCountryCode", 29));
     addSubtag(new SimpleTag("ManufacturerCountryName", 30));
     addSubtag(new SimpleTag("ManufacturerOrderIdentifier", 31));
     addSubtag(new PackageDetails);

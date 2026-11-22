@@ -21,7 +21,7 @@
 
 #include "attachmentmessageidentifier.h"
 
-AttachmentMessageDetails::AttachmentMessageDetails() : ComplexTag("AttachmentMessageDetails", 112)
+AttachmentMessageDetails::AttachmentMessageDetails() : ComplexTag("AttachmentMessageDetails", 113)
 {
     addSubtag(new AttachmentMessageIdentifier);
 }

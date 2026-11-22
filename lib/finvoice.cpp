@@ -93,15 +93,15 @@ Finvoice::Finvoice() : ComplexTag("Finvoice", 0)
     // TODO invoice rows
     addSubtag(new SpecificationDetails);
     addSubtag(new EpiDetails);
-    addSubtag(new SimpleTag("InvoiceUrlNameText", 102));
-    addSubtag(new SimpleTag("InvoiceUrlText", 103));
-    addSubtag(new SimpleTag("StorageUrlText", 104));
-    addSubtag(new SimpleTag("LayOutIdentifier", 105));
-    addSubtag(new SimpleTag("InvoiceSegmentIdentifier", 106));
-    addSubtag(new SimpleTag("ControlChecksum", 107));
-    addSubtag(new SimpleTag("MessageChecksum", 108));
-    addSubtag(new SimpleTag("ControlStampText", 109));
-    addSubtag(new SimpleTag("AcceptanceStampText", 110));
-    addSubtag(new SimpleTag("OriginalInvoiceFormat", 111));
+    addSubtag(new SimpleTag("InvoiceUrlNameText", 103));
+    addSubtag(new SimpleTag("InvoiceUrlText", 104));
+    addSubtag(new SimpleTag("StorageUrlText", 105));
+    addSubtag(new SimpleTag("LayOutIdentifier", 106));
+    addSubtag(new SimpleTag("InvoiceSegmentIdentifier", 107));
+    addSubtag(new SimpleTag("ControlChecksum", 108));
+    addSubtag(new SimpleTag("MessageChecksum", 109));
+    addSubtag(new SimpleTag("ControlStampText", 110));
+    addSubtag(new SimpleTag("AcceptanceStampText", 111));
+    addSubtag(new SimpleTag("OriginalInvoiceFormat", 112));
     addSubtag(new AttachmentMessageDetails);
 }
