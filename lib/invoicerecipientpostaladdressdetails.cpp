@@ -26,7 +26,7 @@ InvoiceRecipientPostalAddressDetails::InvoiceRecipientPostalAddressDetails() : C
 {
     addSubtag(new SimpleTag("InvoiceRecipientStreetName", 0));
     addSubtag(new SimpleTag("InvoiceRecipientTownName", 1));
-    addSubtag(new SimpleTag("InvoiceRecipientPostCostIdentifier", 2));
+    addSubtag(new SimpleTag("InvoiceRecipientPostCodeIdentifier", 2));
     addSubtag(new SimpleTag("InvoiceRecipientCountrySubdivision", 3));
     addSubtag(new CountryCode("CountryCode", 4));
     addSubtag(new SimpleTag("CountryName", 5));

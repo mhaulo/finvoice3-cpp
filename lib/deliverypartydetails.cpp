@@ -28,7 +28,7 @@ DeliveryPartyDetails::DeliveryPartyDetails() : ComplexTag("DeliveryPartyDetails"
 {
     addSubtag(new PartyLegalRegId("DeliveryPartyIdentifier", 0));
     addSubtag(new SimpleTag("DeliveryOrganisationName", 1));
-    addSubtag(new SimpleTag("DeliveryDepartment", 2));
+    addSubtag(new SimpleTag("DeliveryOrganisationDepartment", 2));
     addSubtag(new SimpleTag("DeliveryOrganisationTaxCode", 3));
     addSubtag(new PartyIdentifier("DeliveryCode", 4));
     addSubtag(new DeliveryPostalAddressDetails);

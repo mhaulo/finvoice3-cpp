@@ -73,7 +73,7 @@ SubInvoiceRow::SubInvoiceRow() : ComplexTag("SubInvoiceRow", 999)
     addSubtag(new SimpleTag("SubOriginalInvoiceNumber", 36));
     addSubtag(new SimpleTag("SubOriginalInvoiceDate", 37));
     addSubtag(new OriginalInvoiceReference("SubOriginalInvoiceReference", 38));
-    addSubtag(new SimpleTag("SubRowDeliveryIdentifer", 39));
+    addSubtag(new SimpleTag("SubRowDeliveryIdentifier", 39));
     addSubtag(new SimpleTag("SubRowDeliveryIdentifierUrlText", 40));
     addSubtag(new SimpleTag("SubRowDeliveryDate", 41));
     addSubtag(new SimpleTag("SubRowQuotationIdentifier", 42));
@@ -84,7 +84,7 @@ SubInvoiceRow::SubInvoiceRow() : ComplexTag("SubInvoiceRow", 999)
     addSubtag(new SimpleTag("SubRowRequestOfQuotationIdentifierUrlText", 47));
     addSubtag(new SimpleTag("SubRowPriceListIdentifier", 48));
     addSubtag(new SimpleTag("SubRowPriceListIdentifierUrlText", 49));
-    addSubtag(new SimpleTag("SubRowBuyerReferenceIdentifer", 50));
+    addSubtag(new SimpleTag("SubRowBuyerReferenceIdentifier", 50));
     addSubtag(new SimpleTag("SubRowProjectReferenceIdentifier", 51));
     addSubtag(new SubRowOverDuePaymentDetails);
     addSubtag(new SubRowAnyPartyDetails);
@@ -97,7 +97,7 @@ SubInvoiceRow::SubInvoiceRow() : ComplexTag("SubInvoiceRow", 999)
     addSubtag(new SimpleTag("SubRowFreeText", 60));
     addSubtag(new SimpleTag("SubRowUsedQuantity", 61));
     addSubtag(new SimpleTag("SubRowPreviousMeterReadingDate", 62));
-    addSubtag(new SimpleTag("SubRowLatestMeterReadingText", 63));
+    addSubtag(new SimpleTag("SubRowLatestMeterReadingDate", 63));
     addSubtag(new SimpleTag("SubRowCalculatedQuantity", 64));
     addSubtag(new SimpleTag("SubRowAveragePriceAmount", 65));
     addSubtag(new SimpleTag("SubRowDiscountPercent", 66));

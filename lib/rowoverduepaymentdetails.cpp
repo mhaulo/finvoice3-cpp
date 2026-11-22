@@ -34,7 +34,7 @@ RowOverDuePaymentDetails::RowOverDuePaymentDetails() : ComplexTag("RowOverDuePay
     addSubtag(new SimpleTag("RowUnPaidVatExcludedAmount", 8));
     addSubtag(new SimpleTag("RowUnPaidVatIncludedAmount", 9));
     addSubtag(new SimpleTag("RowCollectionDate", 10));
-    addSubtag(new SimpleTag("RowCollectionuQuantity", 11));
+    addSubtag(new SimpleTag("RowCollectionQuantity", 11));
     addSubtag(new SimpleTag("RowCollectionChargeAmount", 12));
     addSubtag(new SimpleTag("RowInterestRate", 13));
     addSubtag(new SimpleTag("RowInterestStartDate", 14));

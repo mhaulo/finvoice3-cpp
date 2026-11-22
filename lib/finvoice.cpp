@@ -51,7 +51,7 @@ Finvoice::Finvoice() : ComplexTag("Finvoice", 0)
 
     addSubtag(new MessageTransmissionDetails);
     addSubtag(new SellerPartyDetails);
-    addSubtag(new SimpleTag("SellerOrganisationNumber", 2));
+    addSubtag(new SimpleTag("SellerOrganisationUnitNumber", 2));
     addSubtag(new SimpleTag("SellerSiteCode", 3));
     addSubtag(new SimpleTag("SellerContactPersonName", 4));
     addSubtag(new SimpleTag("SellerContactPersonFunction", 5));

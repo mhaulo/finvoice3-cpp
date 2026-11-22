@@ -26,34 +26,6 @@ that the empty forms discussed in finding 4 are actually permitted by the XSD.
 
 ### Confirmed defects
 
-#### 1. High: built-in elements have names not declared by the schema
-
-XML names are case-sensitive. Populating any of these built-in placeholders
-emits an element the schema rejects in that location; looking up the correct
-schema name instead returns `nullptr`.
-
-| Source | Built-in name | Required schema name | XSD reference |
-| --- | --- | --- | --- |
-| `lib/finvoice.cpp:54` | `SellerOrganisationNumber` | `SellerOrganisationUnitNumber` | line 10 |
-| `lib/anypartycommunicationdetails.cpp:26` | `AnyPartyEmailaddressIdentifier` | `AnyPartyEmailAddressIdentifier` | line 1147 |
-| `lib/deliverypartydetails.cpp:31` | `DeliveryDepartment` | `DeliveryOrganisationDepartment` | line 271 |
-| `lib/deliverypostaladdressdetails.cpp:29` | `DeliveryPostCostIdentifier` | `DeliveryPostCodeIdentifier` | line 287 |
-| `lib/deliverypostaladdressdetails.cpp:33` | `DeliveryPostOfficeBoxIdentifier` | `DeliveryPostofficeBoxIdentifier` | line 291 |
-| `lib/factoringpartypostaladdressdetails.cpp:29` | `FactoringPartyPostCostIdentifier` | `FactoringPartyPostCodeIdentifier` | line 150 |
-| `lib/invoicerecipientpostaladdressdetails.cpp:29` | `InvoiceRecipientPostCostIdentifier` | `InvoiceRecipientPostCodeIdentifier` | line 536 |
-| `lib/partialpaymentdetails.cpp:31` | `ProcessingCostAmount` | `ProsessingCostsAmount` | line 952 |
-| `lib/rowoverduepaymentdetails.cpp:37` | `RowCollectionuQuantity` | `RowCollectionQuantity` | line 861 |
-| `lib/subinvoicerow.cpp:76` | `SubRowDeliveryIdentifer` | `SubRowDeliveryIdentifier` | line 683 |
-| `lib/subinvoicerow.cpp:87` | `SubRowBuyerReferenceIdentifer` | `SubRowBuyerReferenceIdentifier` | line 694 |
-| `lib/subinvoicerow.cpp:100` | `SubRowLatestMeterReadingText` | `SubRowLatestMeterReadingDate` | line 758 |
-
-The unusual spelling `ProsessingCostsAmount` and lowercase `office` in
-`DeliveryPostofficeBoxIdentifier` are in the supplied schema and must be matched
-exactly. In particular, the delivery postcode error prevents a fully populated
-`DeliveryPostalAddressDetails` from validating without a manual replacement.
-
-**Recommendation:** correct the constructor literals and test each affected
-element in its actual parent context, not just against a global name list.
 
 #### 2. High: DefinitionHeaderText has the wrong content model
 
