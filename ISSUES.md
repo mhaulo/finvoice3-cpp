@@ -1,6 +1,6 @@
 # Issues
 
-These issues were disovered by asking GPT-6.1 Sol to review the library code on 2026-11-21.
+These issues were discovered by asking GPT-6.1 Sol to review the library code on 2026-11-21.
 
 ## Finvoice schema review findings
 
