@@ -32,4 +32,5 @@ ShipmentPartyDetails::ShipmentPartyDetails() : ComplexTag("ShipmentPartyDetails"
     addSubtag(new SimpleTag("ShipmentOrganisationTaxCode", 3));
     addSubtag(new PartyIdentifier("ShipmentCode", 4));
     addSubtag(new ShipmentPostalAddressDetails);
+    addSubtag(new SimpleTag("ShipmentSiteCode", 6));
 }

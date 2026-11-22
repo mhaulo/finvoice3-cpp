@@ -25,7 +25,7 @@
 class SellerBic : public SimpleTag
 {
 public:
-    SellerBic(const std::string &identificationSchemeName = "");
+    SellerBic(const std::string &identificationSchemeName = "BIC");
 };
 
 #endif // SELLERBIC_H

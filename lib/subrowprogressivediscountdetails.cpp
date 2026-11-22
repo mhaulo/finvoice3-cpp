@@ -21,7 +21,7 @@
 
 #include "simpletag.h"
 
-SubRowProgressiveDiscountDetails::SubRowProgressiveDiscountDetails() : ComplexTag("SubRowProgressiveDiscountDetails", 70)
+SubRowProgressiveDiscountDetails::SubRowProgressiveDiscountDetails() : ComplexTag("SubRowProgressiveDiscountDetails", 71)
 {
     addSubtag(new SimpleTag("SubRowDiscountPercent", 0));
     addSubtag(new SimpleTag("SubRowDiscountAmount", 1));

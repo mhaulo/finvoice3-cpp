@@ -21,6 +21,7 @@
 
 EpiBfiIdentifier::EpiBfiIdentifier() : SimpleTag("EpiBfiIdentifier", 0)
 {
+    setAttribute("IdentificationSchemeName", "BIC");
 }
 
 EpiBfiIdentifier::EpiBfiIdentifier(const std::string &identificationSchemeName) : SimpleTag("EpiBfiIdentifier", 0)

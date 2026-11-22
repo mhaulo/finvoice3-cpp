@@ -31,6 +31,7 @@
 #include "paymenttermsdetails.h"
 #include "discountdetails.h"
 #include "invoicechargedetails.h"
+#include "vatspecificationdetails.h"
 
 InvoiceDetails::InvoiceDetails() : ComplexTag("InvoiceDetails", 34)
 {
@@ -95,6 +96,7 @@ InvoiceDetails::InvoiceDetails() : ComplexTag("InvoiceDetails", 34)
     addSubtag(new SimpleTag("AccountDimensionText", 58));
     addSubtag(new SimpleTag("SellerAccountText", 59));
     addSubtag(new VatPoint);
+    addSubtag(new VatSpecificationDetails);
     addSubtag(new SimpleTag("InvoiceFreeText", 62));
     addSubtag(new SimpleTag("InvoiceVatFreeText", 63));
     addSubtag(new PaymentTermsDetails);

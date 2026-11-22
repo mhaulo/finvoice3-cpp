@@ -24,4 +24,5 @@
 RowDefinitionDetails::RowDefinitionDetails() : ComplexTag("RowDefinitionDetails", 12)
 {
     addSubtag(new RowDefinitionHeaderText("RowDefinitionHeaderText", 0));
+    addSubtag(new SimpleTag("RowDefinitionValue", 1));
 }

@@ -101,15 +101,16 @@ SubInvoiceRow::SubInvoiceRow() : ComplexTag("SubInvoiceRow", 999)
     addSubtag(new SimpleTag("SubRowCalculatedQuantity", 64));
     addSubtag(new SimpleTag("SubRowAveragePriceAmount", 65));
     addSubtag(new SimpleTag("SubRowDiscountPercent", 66));
-    addSubtag(new SimpleTag("SubRowDiscountBaseAmount", 67));
-    addSubtag(new SimpleTag("SubRowDiscountTypeCode", 68));
-    addSubtag(new SimpleTag("SubRowDiscountTypeText", 69));
+    addSubtag(new SimpleTag("SubRowDiscountAmount", 67));
+    addSubtag(new SimpleTag("SubRowDiscountBaseAmount", 68));
+    addSubtag(new SimpleTag("SubRowDiscountTypeCode", 69));
+    addSubtag(new SimpleTag("SubRowDiscountTypeText", 70));
     addSubtag(new SubRowProgressiveDiscountDetails);
-    addSubtag(new RowChargeDetails("SubRowChargeDetails", 71));
-    addSubtag(new SimpleTag("SubRowVatRatePercent", 72));
-    addSubtag(new SimpleTag("SubRowVatCode", 73));
-    addSubtag(new SimpleTag("SubRowVatAmount", 74));
-    addSubtag(new SimpleTag("SubRowVatExcludedAmount", 75));
-    addSubtag(new SimpleTag("SubRowAmount", 76));
-    addSubtag(new TransactionDetails("SubRowTransactionDetails", 77));
+    addSubtag(new RowChargeDetails("SubRowChargeDetails", 72));
+    addSubtag(new SimpleTag("SubRowVatRatePercent", 73));
+    addSubtag(new SimpleTag("SubRowVatCode", 74));
+    addSubtag(new SimpleTag("SubRowVatAmount", 75));
+    addSubtag(new SimpleTag("SubRowVatExcludedAmount", 76));
+    addSubtag(new SimpleTag("SubRowAmount", 77));
+    addSubtag(new TransactionDetails("SubRowTransactionDetails", 78));
 }

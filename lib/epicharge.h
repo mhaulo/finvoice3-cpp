@@ -25,7 +25,7 @@
 class EpiCharge : public SimpleTag
 {
 public:
-    EpiCharge(const std::string &chargeOption = "");
+    EpiCharge(const std::string &chargeOption = "SLEV"); // Accepted values: SHA, OUR, BEN, SLEV
 };
 
 #endif // EPICHARGE_H

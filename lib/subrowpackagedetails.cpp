@@ -21,7 +21,7 @@
 
 #include "simpletag.h"
 
-SubRowPackageDetails::SubRowPackageDetails() : ComplexTag("SubRowPackageDetails", 19)
+SubRowPackageDetails::SubRowPackageDetails() : ComplexTag("SubRowPackageDetails", 20)
 {
     addSubtag(new SimpleTag("SubRowPackageLength", 0));
     addSubtag(new SimpleTag("SubRowPackageWidth", 1));

@@ -19,7 +19,7 @@
 
 #include "epiaccountid.h"
 
-EpiAccountId::EpiAccountId() : SimpleTag("EpiAccountId", 0)
+EpiAccountId::EpiAccountId() : SimpleTag("EpiAccountID", 0)
 {
 
 }

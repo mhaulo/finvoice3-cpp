@@ -27,7 +27,7 @@ that the empty forms discussed in finding 4 are actually permitted by the XSD.
 ### Confirmed defects
 
 
-#### 4. High: compaction removes content that the schema requires or permits
+#### 1. High: compaction removes content that the schema requires or permits
 
 `Finvoice3::build()` always calls `compact()` (`lib/finvoice3.cpp:70-72`).
 `ComplexTag::compact()` deletes every child considered blank
@@ -63,7 +63,17 @@ applied consistently elsewhere.
 of explicitly present empty elements/attributes. Preserve required empty forms;
 do not infer schema optionality solely from a blank value.
 
-#### 5. High: building permanently deletes parts of the editable model
+**Designer notes, added 2026-11-22:** On the current version of the library,
+compacting blank and empty tags is intentional – even if the schema allowed
+them – because not all design decisions have been set in stone. Take
+EpiBfiIdentifier for example; in practice it's a good habit to populate it,
+even though the schema allows it to be blank. The same goes for InvoiceRow;
+usually a blank invoice row makes no sense. These findings are worth revisiting
+at some point, but as long as creating a typical Finnish B2B invoice succeeds,
+I might argue this is a high priority defect.
+
+
+#### 2. High: building permanently deletes parts of the editable model
 
 Beyond the schema error above, compaction actually deletes objects rather than
 just omitting them from XML (`lib/complextag.cpp:111-114`). After a build, unused
@@ -78,30 +88,14 @@ elements and pointer lifetime, not an unconditional failure on the second build.
 **Recommendation:** make building non-destructive, or explicitly document and
 separate a destructive finalization step from ordinary serialization.
 
+**Designer notes, added 2026-11-22:** Destructive building is an intentional
+behaviour and design decision. I agree that adding some guardrails would be
+a good idea, but there are plans to create better APIs than the current raw
+API, so designing these should probably go hand-in-hand.
+
 ### Incomplete schema coverage and API shortcomings
 
-#### 6. Medium: schema fields are missing from the default object tree
-
-These are missing placeholders, not claims that raw construction is impossible:
-callers can add a suitable `SimpleTag` or the existing complex class with the
-correct parent and ordering weight.
-
-| Parent / missing child | Source | XSD reference |
-| --- | --- | --- |
-| `InvoiceDetails/VatSpecificationDetails` | `lib/invoicedetails.cpp:97-102`; class exists in `lib/vatspecificationdetails.cpp` but is never added | line 482 |
-| `ChargeDetails/BaseAmount` | `lib/invoicechargedetails.cpp:25-33` | line 1228 |
-| `RowDefinitionDetails/RowDefinitionValue` | `lib/rowdefinitiondetails.cpp:24-27` | line 845 |
-| `PackageDetails/PackageNetWeight` | `lib/packagedetails.cpp:24-31` | line 259 |
-| `ShipmentPartyDetails/ShipmentSiteCode` | `lib/shipmentpartydetails.cpp:27-35` | line 219 |
-| `SubRowDeliveryDetails/SubRowDelivererIdentifier` | `lib/subrowdeliverydetails.cpp:27-48` | line 793 |
-| `SubInvoiceRow/SubRowDiscountAmount` | `lib/subinvoicerow.cpp:103-107` | line 762 |
-
-The missing VAT specification is the immediate cause of the existing B2B test's
-failed lookup (`test/tst_finvoice3.cpp:139-140`). Adding a charge base amount
-requires fixing the following fields' weights too: the existing
-`VatCategoryCode` already occupies weight 4.
-
-#### 7. Medium: schema choices are exposed without guidance
+#### 3. Medium: schema choices are exposed without guidance
 
 - `VatPoint` creates both `VatPointDate` and `VatPointDateCode`
   (`lib/vatpoint.cpp:24-28`), but the XSD permits exactly one when `VatPoint` is
@@ -114,7 +108,7 @@ requires fixing the following fields' weights too: the existing
 These are raw-API responsibilities, not a request to add mandatory setter
 validation. Document the alternatives and provide schema-valid examples of each.
 
-#### 8. Medium: required attributes and lexical formats are caller-only knowledge
+#### 4. Medium: required attributes and lexical formats are caller-only knowledge
 
 Most schema types are represented by untyped `SimpleTag` strings. For example:
 
@@ -133,13 +127,17 @@ consistent with the raw API, but it needs documentation or optional helpers;
 explicit final check. Arithmetic consistency, valid real-world calendar dates,
 checksums and business rules need checks beyond what this XSD expresses.
 
-#### 9. Medium: repeated elements require manual weights and traversal
+#### 5. Medium: repeated elements require manual weights and traversal
 
 Repeated elements are supported by the `multiset`, but constructors generally
 create only one placeholder. Examples include organisation names, street lines,
 VAT specifications, payment terms and partial-payment fields. `findSubtag()`
 returns only the first match (`lib/complextag.cpp:81-100`); callers must traverse
 `getSubtags()` to obtain the others.
+
+**Designer notes, added 2026-11-22:** This is a known limitation of the current
+raw API. And even though the schema allows repeated elements, they are not
+always relevant for a typical use case of this library.
 
 There is no append-by-schema-name helper, occurrence metadata or removal method.
 Adding a repeated `SimpleTag` without an explicit weight defaults it to zero
@@ -148,7 +146,7 @@ This is an ergonomics/documentation gap, not an inherent limit of one occurrence
 The lack of a removal method also makes replacing incorrect placeholders and
 switching choice branches awkward.
 
-#### 10. Medium: mutable ordering keys can invalidate the container ordering
+#### 6. Medium: mutable ordering keys can invalidate the container ordering
 
 `Tag::setWeight()` changes the key used by `TagComparator` without removing and
 reinserting the tag (`lib/tag.cpp:100-103`, `lib/util.h:25-31`). Once inserted
@@ -159,7 +157,7 @@ instead of the newly requested schema position.
 **Recommendation:** configure weights before insertion, or expose a parent-owned
 reordering operation that removes and reinserts the entry.
 
-#### 11. Medium: validation checks a possibly stale XML snapshot
+#### 7. Medium: validation checks a possibly stale XML snapshot
 
 `Finvoice3::validate()` parses `toString()` rather than the current tag tree
 (`lib/finvoice3.cpp:100-108`). After building a valid invoice, clearing its model's
@@ -176,7 +174,7 @@ parse errors difficult to handle separately in applications.
 state/provide an explicit build-and-validate operation. Return structured error
 details or allow the caller to handle validation exceptions.
 
-#### 12. Low: standalone helper defaults are not valid contextual element names
+#### 8. Low: standalone helper defaults are not valid contextual element names
 
 The default constructors of `PartyIdentifier`, `PartyLegalRegId`, `DestinationName`,
 `EpiAccountId` and `EpiAmount` use names not declared as elements by this schema
@@ -188,9 +186,12 @@ paths invalid. Direct use of the defaults can nevertheless emit undeclared names
 Require a contextual name, or explain that these classes represent reusable XSD
 types rather than standalone schema elements.
 
+**Designer notes, added 2026-11-22:** This is known (and acceptable) behaviour
+of the current raw API.
+
 ### Additional library safety issue
 
-#### 13. High: owning objects are implicitly shallow-copyable
+#### 9. High: owning objects are implicitly shallow-copyable
 
 `Finvoice3` owns and deletes `document` and `finvoice`
 (`lib/finvoice3.h:49-51`, `lib/finvoice3.cpp:30-34`), and `ComplexTag` deletes its
