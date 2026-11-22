@@ -19,9 +19,7 @@
 
 #include "definitionheadertext.h"
 
-#include "simpletag.h"
-
-DefinitionHeaderText::DefinitionHeaderText() : ComplexTag("DefinitionHeaderText", 0)
+DefinitionHeaderText::DefinitionHeaderText(const std::string &definitionCode) : SimpleTag("DefinitionHeaderText", 0)
 {
-    addSubtag(new SimpleTag("DefinitionCode", 0));
+    setAttribute("DefinitionCode", definitionCode);
 }

@@ -20,12 +20,12 @@
 #ifndef DEFINITIONHEADERTEXT_H
 #define DEFINITIONHEADERTEXT_H
 
-#include "complextag.h"
+#include "simpletag.h"
 
-class DefinitionHeaderText : public ComplexTag
+class DefinitionHeaderText : public SimpleTag
 {
 public:
-    DefinitionHeaderText();
+    DefinitionHeaderText(const std::string &definitionCode = "");
 };
 
 #endif // DEFINITIONHEADERTEXT_H

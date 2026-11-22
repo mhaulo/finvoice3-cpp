@@ -27,22 +27,6 @@ that the empty forms discussed in finding 4 are actually permitted by the XSD.
 ### Confirmed defects
 
 
-#### 2. High: DefinitionHeaderText has the wrong content model
-
-`lib/definitionheadertext.cpp:24-27` derives from `ComplexTag` and adds a child
-`DefinitionCode`. The XSD, lines 447-454, specifies text content with an optional
-`DefinitionCode` **attribute**. There is no `DefinitionCode` child element.
-
-Calling `setValue("Header")` silently does nothing because
-`ComplexTag::setValue()` is a no-op (`lib/complextag.cpp:132-135`). If a definition
-value is populated, compaction removes the empty header and validation fails
-because the required header is missing. Populating the nested code instead
-produces an illegal child element. This was reproduced with a populated
-`DefinitionValue`.
-
-**Recommendation:** model this as simple content, like
-`RowDefinitionHeaderText` and `SubRowDefinitionHeaderText`.
-
 #### 3. High: built-in ordering can violate xs:sequence
 
 - **Invoice rows versus specification:** `InvoiceRow` has weight 100
