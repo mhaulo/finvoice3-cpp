@@ -1,3 +1,4 @@
 build/
 *.pro.user
 test/__pycache__/
+*build-dir/
