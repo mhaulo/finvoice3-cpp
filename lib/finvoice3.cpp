@@ -70,14 +70,14 @@ void Finvoice3::compact()
 void Finvoice3::build()
 {
     compact();
-    xmlpp::Element *root = document->create_root_node("Finvoice");
+    xmlpp::Element *rootNode = document->create_root_node("Finvoice");
 
     for (const auto &[key, value] : finvoice->getAttributes()) {
-        root->set_attribute(key, value);
+        rootNode->set_attribute(key, value);
     }
 
     for (Tag *tag : finvoice->getSubtags()) {
-        xmlpp::Element *element = root->add_child(tag->getName());
+        xmlpp::Element *element = rootNode->add_child(tag->getName());
         tag->build(element);
     }
 }

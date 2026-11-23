@@ -27,6 +27,10 @@ class Invoice : public ComplexTag
 public:
     Invoice();
     ~Invoice();
+
+    Invoice(const Invoice &other) = delete;
+    Invoice& operator=(const Invoice &other) = delete;
+
     xmlpp::Document* getDocument() const;
     std::string toString() const;
 

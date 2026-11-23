@@ -25,7 +25,7 @@
 class InvoiceTypeCodeFi : public SimpleTag
 {
 public:
-    InvoiceTypeCodeFi(const std::string &codeListAgencyIdentifier = "");
+    explicit InvoiceTypeCodeFi(const std::string &codeListAgencyIdentifier = "");
 };
 
 #endif // INVOICETYPECODEFI_H

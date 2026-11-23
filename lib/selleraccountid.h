@@ -25,7 +25,7 @@
 class SellerAccountId : public SimpleTag
 {
 public:
-    SellerAccountId(const std::string &identificationSchemeName = "IBAN");
+    explicit SellerAccountId(const std::string &identificationSchemeName = "IBAN");
 };
 
 #endif // SELLERACCOUNTID_H

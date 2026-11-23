@@ -26,7 +26,7 @@ class EpiBfiIdentifier : public SimpleTag
 {
 public:
     EpiBfiIdentifier();
-    EpiBfiIdentifier(const std::string &identificationSchemeName);
+    explicit EpiBfiIdentifier(const std::string &identificationSchemeName);
 };
 
 #endif // EPIBFIIDENTIFIER_H

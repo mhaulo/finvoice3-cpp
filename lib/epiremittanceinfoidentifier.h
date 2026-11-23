@@ -25,7 +25,7 @@
 class EpiRemittanceInfoIdentifier : public SimpleTag
 {
 public:
-    EpiRemittanceInfoIdentifier(const std::string &identificationSchemeName = "");
+    explicit EpiRemittanceInfoIdentifier(const std::string &identificationSchemeName = "");
 };
 
 #endif // EPIREMITTANCEINFOIDENTIFIER_H

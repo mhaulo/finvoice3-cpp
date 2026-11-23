@@ -25,7 +25,7 @@
 class OriginalInvoiceReference : public ComplexTag
 {
 public:
-    OriginalInvoiceReference(const std::string &name = "OriginalInvoiceReference", short weight = 0);
+    explicit OriginalInvoiceReference(const std::string &name = "OriginalInvoiceReference", short weight = 0);
 };
 
 #endif // ORIGINALINVOICEREFERENCE_H

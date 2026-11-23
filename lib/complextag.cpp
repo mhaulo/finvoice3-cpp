@@ -47,16 +47,9 @@ void ComplexTag::addSubtag(Tag* tag)
 
 bool ComplexTag::isBlank() const
 {
-    bool blank = true;
-
-    if (!subtags.empty()) {
-        for (Tag* tag : subtags) {
-            if (!tag->isBlank()) {
-                blank = false;
-                break;
-            }
-        }
-    }
+    bool blank = std::none_of(subtags.cbegin(), subtags.cend(), [](const auto &subtag) {
+        return !subtag->isBlank();
+    });
 
     return blank;
 }
@@ -69,7 +62,7 @@ xmlpp::Element* ComplexTag::toXml(xmlpp::Element* parent) const
         element->set_attribute(key, value);
     }
 
-    for (Tag *tag : subtags) {
+    for (const Tag *tag : subtags) {
         if (!tag->isBlank()) {
             tag->toXml(element);
         }
@@ -80,7 +73,7 @@ xmlpp::Element* ComplexTag::toXml(xmlpp::Element* parent) const
 
 Tag* ComplexTag::findSubtag(const std::string &name, bool recursive) const
 {
-    auto it = find_if(subtags.begin(), subtags.end(), [name](Tag* tag){ return tag->getName() == name; });
+    auto it = find_if(subtags.begin(), subtags.end(), [name](const Tag* tag){ return tag->getName() == name; });
     Tag *tag = nullptr;
 
     if (it != subtags.end()) {
@@ -88,7 +81,7 @@ Tag* ComplexTag::findSubtag(const std::string &name, bool recursive) const
     }
 
     if (!tag && recursive) {
-        for (Tag *subtag : subtags) {
+        for (const Tag *subtag : subtags) {
             tag = subtag->findSubtag(name, true);
 
             if (tag) {

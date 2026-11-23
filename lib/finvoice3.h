@@ -34,6 +34,9 @@ public:
     Finvoice3();
     ~Finvoice3();
 
+    Finvoice3(const Finvoice3 &other) = delete;
+    Finvoice& operator=(const Finvoice3 &other) = delete;
+
     static std::string version();
     static unsigned versionMajor();
     static unsigned versionMinor();

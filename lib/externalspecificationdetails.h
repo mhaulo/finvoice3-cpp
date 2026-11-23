@@ -25,7 +25,7 @@
 class ExternalSpecificationDetails : public ComplexTag
 {
 public:
-    ExternalSpecificationDetails(short weight);
+    explicit ExternalSpecificationDetails(short weight);
 };
 
 #endif // EXTERNALSPECIFICATIONDETAILS_H

@@ -25,7 +25,7 @@
 class SubRowDefinitionHeaderText : public SimpleTag
 {
 public:
-    SubRowDefinitionHeaderText(const std::string &definitionCode = "");
+    explicit SubRowDefinitionHeaderText(const std::string &definitionCode = "");
 };
 
 #endif // SUBROWDEFINITIONHEADERTEXT_H

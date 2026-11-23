@@ -25,7 +25,7 @@
 class DefinitionHeaderText : public SimpleTag
 {
 public:
-    DefinitionHeaderText(const std::string &definitionCode = "");
+    explicit DefinitionHeaderText(const std::string &definitionCode = "");
 };
 
 #endif // DEFINITIONHEADERTEXT_H
