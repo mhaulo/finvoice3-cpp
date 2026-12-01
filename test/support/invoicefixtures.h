@@ -1,7 +1,7 @@
 #ifndef FINVOICE_TEST_INVOICEFIXTURES_H
 #define FINVOICE_TEST_INVOICEFIXTURES_H
 
-#include "finvoice3.h"
+#include <finvoice3/finvoice3.h>
 
 #include <memory>
 #include <string>

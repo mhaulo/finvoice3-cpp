@@ -1,6 +1,6 @@
 #include "support/catch.h"
 
-#include "finvoice3.h"
+#include <finvoice3/finvoice3.h>
 
 #include <string>
 

@@ -1,7 +1,7 @@
 #include "xmlhelpers.h"
 #include "test_config.h"
 
-#include "finvoice3.h"
+#include <finvoice3/finvoice3.h>
 
 #include <iostream>
 #include <sstream>

@@ -2,7 +2,7 @@
 #include "support/invoicefixtures.h"
 #include "support/xmlhelpers.h"
 
-#include "invoice.h"
+#include <finvoice3/invoice.h>
 
 #include <stdexcept>
 #include <string>

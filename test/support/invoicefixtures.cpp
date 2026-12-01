@@ -1,8 +1,8 @@
 #include "invoicefixtures.h"
 
-#include "invoicerow.h"
-#include "subinvoicerow.h"
-#include "vatspecificationdetails.h"
+#include <finvoice3/invoicerow.h>
+#include <finvoice3/subinvoicerow.h>
+#include <finvoice3/vatspecificationdetails.h>
 
 #include <stdexcept>
 

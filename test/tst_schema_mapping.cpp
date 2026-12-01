@@ -2,7 +2,7 @@
 #include "support/invoicefixtures.h"
 #include "support/xmlhelpers.h"
 
-#include "vatspecificationdetails.h"
+#include <finvoice3/vatspecificationdetails.h>
 
 #include <string>
 
