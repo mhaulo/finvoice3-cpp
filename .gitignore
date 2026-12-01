@@ -2,3 +2,5 @@ build/
 *.pro.user
 test/__pycache__/
 *build-dir/
+*.kdev4
+.kdev4/
