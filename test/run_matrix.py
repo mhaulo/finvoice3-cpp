@@ -1,4 +1,4 @@
-"""Build/run isolated POSIX qmake test configurations without hiding failures."""
+"""Build/run isolated CMake test configurations without hiding failures."""
 
 import argparse
 import json
@@ -55,19 +55,32 @@ def read_junit(path):
     }
 
 
-def qmake_arguments(compiler, mode, dependency):
-    configuration = "release" if mode == "release" else "debug"
-    other = "debug" if configuration == "release" else "release"
+def cmake_arguments(compiler, mode, dependency, selection=""):
+    configuration = "Release" if mode == "release" else "Debug"
     arguments = [
-        f"QMAKE_CXX={compiler}",
-        f"QMAKE_LINK={compiler}",
-        f"CONFIG+={configuration}",
-        f"CONFIG-={other}",
-        "CONFIG-=debug_and_release",
-        "CONFIG+=finvoice_sanitize" if mode == "sanitize" else "CONFIG-=finvoice_sanitize",
-        f"CATCH2_INSTALL_DIR={dependency.get('prefix', '')}",
+        f"-DCMAKE_CXX_COMPILER={compiler}",
+        f"-DCMAKE_BUILD_TYPE={configuration}",
+        "-DBUILD_TESTING=ON",
+        "-DFINVOICE_ENABLE_SANITIZERS=" + ("ON" if mode == "sanitize" else "OFF"),
+        f"-DFINVOICE_TEST_FILTER={selection}",
     ]
+    if dependency.get("prefix"):
+        arguments += ["-DFINVOICE_CATCH2_DISCOVERY=CONFIG",
+                      f"-DFINVOICE_CATCH2_PREFIX={dependency['prefix']}"]
+    elif dependency.get("pkgconfig"):
+        arguments += ["-DFINVOICE_CATCH2_DISCOVERY=PKGCONFIG"]
+    else:
+        arguments += ["-DFINVOICE_CATCH2_DISCOVERY=AUTO"]
     return arguments
+
+
+def read_test_executable(directory, configuration):
+    manifest = directory / f"test-executable-{configuration}.txt"
+    value = manifest.read_text(encoding="utf-8").strip()
+    executable = Path(value)
+    if not value or not executable.is_absolute() or not executable.is_file():
+        raise ValueError(f"invalid test executable manifest: {manifest}")
+    return executable
 
 
 def run_command(command, directory, environment, log):
@@ -84,39 +97,45 @@ def run_command(command, directory, environment, log):
             return 127
 
 
-def run_configuration(source, directory, qmake, make, compiler, mode,
-                      dependency, environment, jobs, selection, seed):
+def run_configuration(source, directory, cmake, compiler, mode,
+                      dependency, environment, jobs, selection, seed, generator=None):
     directory.mkdir()
     result = {
         "directory": str(directory), "compiler": compiler, "mode": mode,
-        "catch2": dependency, "status": "failed", "stage": "configure-lib",
+        "catch2": dependency, "status": "failed", "stage": "configure",
     }
     environment = environment.copy()
-    environment.pop("CATCH2_INSTALL_DIR", None)
+    for name in ("CATCH2_INSTALL_DIR", "Catch2_DIR", "Catch2_ROOT", "CATCH2_ROOT"):
+        environment.pop(name, None)
     if dependency.get("pkgconfig"):
         environment["PKG_CONFIG_PATH"] = os.pathsep.join(filter(None, [
             dependency["pkgconfig"], environment.get("PKG_CONFIG_PATH")]))
     if mode == "sanitize":
         environment = sanitizer_environment(environment)
 
-    # Configure both subprojects explicitly so compiler/sanitizer selections
-    # cannot accidentally reuse a differently configured library or test target.
-    for project in ("lib", "test"):
-        build = directory / project
-        build.mkdir()
-        command = [qmake, str(source / project / f"{project}.pro")]
-        command.extend(qmake_arguments(compiler, mode, dependency))
-        for stage, arguments in [(f"configure-{project}", command),
-                                 (f"build-{project}", [make, f"-j{jobs}"])]:
-            result["stage"] = stage
-            code = run_command(arguments, build, environment, directory / f"{stage}.log")
-            result["returncode"] = code
-            if code != 0:
-                return result
+    configuration = "Release" if mode == "release" else "Debug"
+    command = [cmake, "-S", str(source), "-B", str(directory)]
+    command.extend(cmake_arguments(compiler, mode, dependency, selection))
+    if generator:
+        command.extend(["-G", generator])
+    build = [cmake, "--build", str(directory), "--config", configuration, "--parallel", str(jobs)]
+    for stage, arguments in [("configure", command), ("build", build)]:
+        result["stage"] = stage
+        code = run_command(arguments, directory, environment, directory / f"{stage}.log")
+        result["returncode"] = code
+        if code != 0:
+            return result
+
+    result["stage"] = "locate-tests"
+    try:
+        executable = read_test_executable(directory, configuration)
+    except (OSError, ValueError) as error:
+        result["execution_error"] = str(error)
+        return result
 
     result["stage"] = "tests"
     report = directory / "test-results.xml"
-    command = [str(directory / "test" / "test"), "--reporter", "junit", "--out", str(report),
+    command = [str(executable), "--reporter", "junit", "--out", str(report),
                "--order", "rand", "--rng-seed", str(seed)]
     if selection:
         command.append(selection)
@@ -138,8 +157,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build-root", required=True, type=Path,
                         help="parent for a fresh run directory; existing builds are never reused")
-    parser.add_argument("--qmake", default="qmake6" if shutil.which("qmake6") else "qmake")
-    parser.add_argument("--make", default="make")
+    parser.add_argument("--cmake", default="cmake")
+    parser.add_argument("--generator", help="optional CMake generator (otherwise CMake's default)")
     parser.add_argument("--compiler", action="append", help="repeatable C++ compiler executable")
     parser.add_argument("--catch2-prefix", action="append", type=labelled_path, default=[],
                         metavar="LABEL=PREFIX")
@@ -151,12 +170,12 @@ def main(argv=None):
     parser.add_argument("--seed", type=positive_integer, default=12345)
     args = parser.parse_args(argv)
     if os.name != "posix":
-        parser.error("this runner currently supports POSIX make/qmake layouts only")
+        parser.error("this runner's compiler selection currently supports POSIX hosts only")
 
     compilers = args.compiler or [name for name in ("g++", "clang++") if shutil.which(name)]
     if not compilers:
         parser.error("no GCC/Clang C++ compiler found; use --compiler")
-    tools = {name: shutil.which(name) for name in [args.qmake, args.make] + compilers}
+    tools = {name: shutil.which(name) for name in [args.cmake] + compilers}
     for name, path in tools.items():
         if not path:
             parser.error(f"requested executable not found: {name}")
@@ -174,10 +193,10 @@ def main(argv=None):
     run = Path(tempfile.mkdtemp(prefix="finvoice-matrix-", dir=build_root))
     summary = {
         "source": str(source), "directory": str(run), "test_filter": args.test_filter or "all",
-        "qmake": tools[args.qmake], "make": tools[args.make],
+        "cmake": tools[args.cmake], "generator": args.generator,
         "compilers": [tools[name] for name in compilers], "seed": args.seed, "results": [],
     }
-    run_command([tools[args.qmake], "-v"], run, os.environ.copy(), run / "qmake-version.log")
+    run_command([tools[args.cmake], "--version"], run, os.environ.copy(), run / "cmake-version.log")
     print(f"Build matrix: {run}", flush=True)
     modes = ["debug", "release"] + (["sanitize"] if args.sanitize else [])
     for index, name in enumerate(compilers, 1):
@@ -187,9 +206,11 @@ def main(argv=None):
         for dependency in dependencies:
             for mode in modes:
                 directory = run / f"compiler-{index}-{dependency['label']}-{mode}"
-                result = run_configuration(source, directory, tools[args.qmake], tools[args.make],
-                                           compiler, mode, dependency, os.environ.copy(),
-                                           args.jobs, args.test_filter, args.seed)
+                result = run_configuration(source=source, directory=directory,
+                                           cmake=tools[args.cmake], compiler=compiler, mode=mode,
+                                           dependency=dependency, environment=os.environ.copy(),
+                                           jobs=args.jobs, selection=args.test_filter,
+                                           seed=args.seed, generator=args.generator)
                 summary["results"].append(result)
                 (run / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
                 print(f"{result['status'].upper()}: {name} / {dependency['label']} / {mode} "

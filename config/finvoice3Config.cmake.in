@@ -1,0 +1,9 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(PkgConfig)
+pkg_check_modules(LIBXMLPP REQUIRED IMPORTED_TARGET GLOBAL libxml++-2.6)
+
+include("${CMAKE_CURRENT_LIST_DIR}/finvoice3Targets.cmake")
+set_and_check(finvoice3_SCHEMA_PATH "@PACKAGE_CMAKE_INSTALL_DATADIR@/finvoice3/Finvoice3.0.xsd")
+check_required_components(finvoice3)

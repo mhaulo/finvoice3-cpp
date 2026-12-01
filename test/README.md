@@ -6,47 +6,65 @@ these tests.
 
 ## Building and running
 
-From an empty build directory outside the source tree:
+From the source root (or substitute an absolute source path for `.`):
 
 ```sh
-qmake6 /path/to/finvoice3-cpp/finvoice3-cpp.pro
-make -j2
-./test/test
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
 ```
 
-Use `qmake` instead of `qmake6` if that is the installed executable. The tests
-require C++17 and the project's usual libxml++ dependencies.
+CMake 3.20+, C++17, pkg-config and the project's libxml++ development dependency
+are required. Qt is not required. Use `-DBUILD_TESTING=OFF` for a library-only
+build, which does not look for Catch2 or Python.
 
-Catch2 is discovered using its `catch2` pkg-config package. Alternatively:
+Catch2 v2/v3 is found through its CMake package, with pkg-config as an automatic
+fallback. To select a custom installed CMake package:
 
 ```sh
-qmake6 /path/to/finvoice3-cpp/finvoice3-cpp.pro CATCH2_INSTALL_DIR=/path/to/catch2
+cmake -S . -B build/v3 -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=/path/to/catch2
 ```
 
-Use a separate build directory for each Catch2 installation/version. The custom
-runner in `main.cpp` provides the only main function; do not link `Catch2Main`.
+Use a separate build directory for each Catch2 installation/version. Set
+`FINVOICE_CATCH2_DISCOVERY` to `CONFIG` or `PKGCONFIG` to explicitly select a
+discovery method; its default is `AUTO`. pkg-config paths can be selected with
+`PKG_CONFIG_PATH`. Catch2 must provide an installed CMake or pkg-config package.
+The custom runner in `main.cpp` provides the only main; Catch2's supplied main
+is not linked.
 
-qmake generates `test_config.h` in the test build directory with the absolute
+CMake generates `test_config.h` in the test build directory with the absolute
 source path to the schema. The executable can run from any working directory,
-but the source schema must remain available. Re-run qmake if the source tree
+but the source schema must remain available. Re-run CMake if the source tree
 moves. No test writes an invoice or other output file into the working directory.
+
+CTest registers the complete Catch suite once as `finvoice3.tests`, identically
+for both Catch versions and dependency-discovery methods. When Python is
+available, it also registers the infrastructure unit tests as
+`finvoice3.matrix_runner`. Use `ctest --test-dir build -R matrix_runner` to run
+only those unit tests. Known library/test failures remain normal failures.
+
+The direct executable is `build/test/finvoice3_tests` for single-configuration
+generators; multi-configuration generators add their usual configuration
+subdirectory. `test-executable-<Configuration>.txt` in the build root records the
+actual target path for automation. An empty build type produces
+`test-executable-.txt`; explicit Debug/Release builds are recommended.
 
 Useful filters, supported by both Catch2 versions:
 
 ```sh
-./test/test '[foundation]'
-./test/test '[unit]'
-./test/test '[schema]'
-./test/test '[serialization]'
-./test/test '[regression]'
-./test/test '[boundaries]'
-./test/test '[raw-api]'
-./test/test '[lifecycle]'
-./test/test '[ownership]'
-./test/test '[characterization]'
-./test/test '[test-support]'
-./test/test '[reporting]'
-./test/test '~[regression]'
+./build/test/finvoice3_tests '[foundation]'
+./build/test/finvoice3_tests '[unit]'
+./build/test/finvoice3_tests '[schema]'
+./build/test/finvoice3_tests '[serialization]'
+./build/test/finvoice3_tests '[regression]'
+./build/test/finvoice3_tests '[boundaries]'
+./build/test/finvoice3_tests '[raw-api]'
+./build/test/finvoice3_tests '[lifecycle]'
+./build/test/finvoice3_tests '[ownership]'
+./build/test/finvoice3_tests '[characterization]'
+./build/test/finvoice3_tests '[test-support]'
+./build/test/finvoice3_tests '[reporting]'
+./build/test/finvoice3_tests '~[regression]'
 ```
 
 Expected validation failures are checked explicitly. The test helper captures
@@ -57,75 +75,87 @@ assertions still report their diagnostics through Catch2.
 ## Sanitizer builds
 
 Sanitizers are opt-in; ordinary builds are unchanged. The shared
-`config/sanitizers.pri` instruments **both** the static library and test executable
+`config/Sanitizers.cmake` instruments **both** the static library and test executable
 with AddressSanitizer and UndefinedBehaviorSanitizer, disables sanitizer recovery
-and preserves frame pointers. A GCC-compatible or Clang qmake toolchain is
-required. From a fresh build directory:
+and preserves frame pointers. GCC or Clang is required. From the source root,
+using a separate build tree:
 
 ```sh
-qmake6 /path/to/finvoice3-cpp/finvoice3-cpp.pro CONFIG+=debug CONFIG-=release CONFIG+=finvoice_sanitize
-make -j2
-ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./test/test '~[regression]'
+cmake -S . -B build/sanitize -DCMAKE_BUILD_TYPE=Debug -DFINVOICE_ENABLE_SANITIZERS=ON
+cmake --build build/sanitize --parallel 2
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./build/sanitize/test/finvoice3_tests '~[regression]'
 ```
 
-The explicit filter above checks the currently passing suites without confusing
-known schema assertion failures with a sanitizer failure. Omit it to exercise
-the full suite; known schema regressions still produce a nonzero exit. No leak
+The explicit filter above selects non-regression tests, not a guaranteed passing
+subset: known failures may also exist outside `[regression]`. Omit the filter to
+exercise the full suite. To use an explicit filter through CTest, configure with
+`-DFINVOICE_TEST_FILTER='~[regression]'`; the default is empty (all Catch tests).
+Failing assertions still produce a nonzero exit. No leak
 or sanitizer suppressions are shipped. Third-party dependency libraries may not
 themselves be instrumented. Leak-check availability depends on the runtime/OS;
 Linux GCC is the validation environment for this project setup.
 
 ## Repeatable compiler/Catch2 matrix
 
-The optional `run_matrix.py` runner requires Python 3.8+ and a POSIX make/qmake
-layout. It needs no additional Python packages and does not install compilers or
+The optional `run_matrix.py` runner requires Python 3.8+, CMake, a CMake build
+tool and a POSIX host for compiler selection. It needs no additional Python
+packages and does not install compilers or
 dependencies. With no compiler options it selects installed `g++`/`clang++`
 executables; explicitly requesting a missing compiler is an error, not a passed
-or silently skipped configuration. With no Catch2 options it uses system
-pkg-config discovery.
+or silently skipped configuration. With no Catch2 options it uses automatic
+CMake-package/pkg-config discovery.
 
 For example, from the source root:
 
 ```sh
-python3 test/run_matrix.py --build-root /tmp/opencode --qmake qmake6 --compiler g++ --catch2-prefix v2=/opt/catch2-v2 --catch2-prefix v3=/opt/catch2-v3 --sanitize
+python3 test/run_matrix.py --build-root /tmp/opencode --cmake cmake --compiler g++ --catch2-prefix v2=/opt/catch2-v2 --catch2-prefix v3=/opt/catch2-v3 --sanitize
 ```
 
 Repeat `--compiler clang++` to include Clang when installed. Each compiler/Catch2
 combination gets separate debug and release builds; `--sanitize` adds a debug
-ASan/UBSan build. Repeat `--catch2-pkgconfig LABEL=/path/to/pkgconfig` to test a
+ASan/UBSan build. Prefix rows set `FINVOICE_CATCH2_PREFIX`, which searches only
+that installation for Catch2's CMake package and errors rather than falling back
+to a different system installation. Repeat `--catch2-pkgconfig LABEL=/path/to/pkgconfig` to test a
 specific pkg-config discovery path instead of a prefix. Labels must be unique.
-`--jobs` controls make parallelism (default 2).
+`--jobs` controls `cmake --build --parallel` (default 2); `--generator` optionally
+selects a CMake generator, otherwise CMake's default is used.
 
 Every invocation creates a fresh directory below `--build-root`; it never reuses,
-cleans or deletes existing builds. Library and test projects are each explicitly
-configured with the chosen compiler, mode and instrumentation. Each test process
+cleans or deletes existing builds. Each row configures the complete CMake project
+with the chosen compiler, mode, dependency discovery and instrumentation, then
+builds both targets in that tree. The generated executable manifest avoids
+assuming a build generator's output layout. Each test process
 runs away from the source/executable directory, in randomized order with a
 recorded seed (`--seed`, default 12345).
 
-Artifacts include configure/build logs, compiler/qmake version logs, per-row
+Artifacts include configure/build logs, compiler/CMake version logs, per-row
 JUnit XML, test-process logs and `summary.json`. A row fails on a configure/build
 error, nonzero test exit, missing/malformed report, zero executed tests or reported
 test failures/errors. Failed rows remain failed in the summary and make the
 runner return nonzero; there is no whitelist for the known schema failures.
-The runner continues through independent rows to collect their results.
+The runner continues through independent rows to collect their results. It
+executes the Catch target directly for version-compatible JUnit reporting;
+CTest remains available for the normal project testing workflow.
 
 By default **all tests run**, including the currently failing `[regression]`
 tests, so the current full matrix is expected to report failures. To explicitly
-check only the currently passing suites, append:
+select only the non-regression suites, append:
 
 ```sh
 --test-filter '~[regression]'
 ```
 
-The selected filter is recorded in the summary. A filtered green matrix must not
-be presented as a passing full suite. Sanitizer rows additionally enforce leak
+The selected filter is recorded in the summary and configured for CTest too.
+Non-regression tests may also have known failures; the filter is not a guarantee
+of success. A filtered green matrix must not be presented as a passing full
+suite. Sanitizer rows additionally enforce leak
 detection and halt-on-error settings; custom runtime options are preserved, but
 these mandatory settings are appended last. No automatic retries are performed.
 
 The runner is CI-provider-independent. A CI job can invoke the same command,
 honor its exit status, and publish the run directory's logs/JUnit/JSON artifacts.
-Windows/native MSVC layouts require a separate runner and are not covered by this
-POSIX automation.
+Non-POSIX compiler selection is not covered by this automation; Windows
+validation remains deferred.
 
 Runner logic has standard-library unit tests, including failure propagation,
 explicit filters, configuration isolation and rejection of empty reports:

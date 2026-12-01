@@ -11,28 +11,30 @@ Finvoice is a fairly large standard. Currently the focus of this library is on f
 ## Requirements
 
 - C++ compiler supporting C++17
-- qmake (comes with Qt)
-- Make tool:
-  - Linux/macOS: `make`
-  - Windows (MinGW): `mingw32-make`
-  - Windows (MSVC): `nmake`
-- (optional) Qt Creator IDE
+- CMake 3.20 or newer and a supported build tool (for example, Make or Ninja)
+- pkg-config and the libxml++ development package providing `libxml++-2.6`
+- Catch2 v2 or v3 when building tests (enabled by default)
+- (optional) Python 3.8+ for build-matrix automation and its unit tests
+- (optional) a CMake-capable IDE, such as Qt Creator; Qt itself is not required
 
 
 ## Project structure
 
+```text
 finvoice3-cpp/
 │
 ├── lib/ # library source
 │ ├── (source files)
-│ └── lib.pro
+│ └── CMakeLists.txt
 │
 ├── test/ # test application
 │ ├── main.cpp
 │ ├── (other test files)
-│ └── test.pro
+│ └── CMakeLists.txt
 │
-└── finvoice3-cpp.pro # subdirs project file
+├── config/ # CMake package and sanitizer support
+└── CMakeLists.txt
+```
 
 
 ## How to use this library
@@ -76,64 +78,46 @@ std::string output = finvoice.toString();
 
 ## Building from source
 
+From the source directory:
 
-On Linux command line:
-
-```
-qmake lib.pro
-make
-```
-
-You may also add configuration flags:
-
-```
-qmake CONFIG+=release
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel 2
 ```
 
-or
+Use `-DCMAKE_BUILD_TYPE=Debug` for a debug build. For multi-configuration
+generators, select the build configuration with `cmake --build build --config Release`.
+The static library is built under `build/lib/` (with a configuration subdirectory
+where required by the generator).
 
+To build only the library, without requiring Catch2:
+
+```sh
+cmake -S . -B build/library -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build/library --parallel 2
 ```
-qmake CONFIG+=debug
-```
 
-To clean the build, run
-
-```
-make clean
-```
-
-
-
-The output should be a static library file (.a), located in build/ directory.
-
-
-In Qt Creator:
-
-1. Open Qt Creator
-2. Select File → Open File or Project
-3. Open finvoice3-cpp.pro (the subdirs project)
-4. Select the appropriate Kit
-5. Click Build
-
-Qt Creator will automatically build the library and then the test project.
+For an IDE build, open the root `CMakeLists.txt` in Qt Creator or another
+CMake-capable IDE and select the compiler/build configuration.
 
 ### Building and running tests
 
-The tests support Catch2 v2 (header-only) and v3 (compiled library). Install
-either version and make its `catch2` pkg-config package available, or pass its
-installation prefix to qmake using `CATCH2_INSTALL_DIR` (also accepted as an
-environment variable). For example, from a separate build directory:
+The tests support Catch2 v2 (header-only) and v3 (compiled library). CMake first
+looks for a Catch2 CMake package and falls back to its `catch2` pkg-config package.
+For a custom CMake-package installation, add `-DCMAKE_PREFIX_PATH=/path/to/catch2`
+when configuring. `-DFINVOICE_CATCH2_DISCOVERY=CONFIG` or `PKGCONFIG` explicitly
+selects the discovery method; the default is `AUTO`.
 
-```
-qmake /path/to/finvoice3-cpp/finvoice3-cpp.pro
-make
-./test/test
+```sh
+ctest --test-dir build --output-on-failure
+# Or run the Catch suite directly (single-configuration layout):
+./build/test/finvoice3_tests
 ```
 
-For a custom installation, add `CATCH2_INSTALL_DIR=/path/to/catch2` to the
-qmake command. This prefix should contain `include/catch2` and, for v3,
-`lib/libCatch2`. The tests provide their own main function, so `Catch2Main`
-is not linked.
+CTest registers the complete Catch suite as `finvoice3.tests` and, when Python
+is available, the matrix-runner unit tests as `finvoice3.matrix_runner`. The tests
+provide their own main function; Catch2's supplied main is not linked. Existing
+library/test failures remain visible and are not treated as expected successes.
 
 See [test/README.md](test/README.md) for suite filters, fixture contracts and
 schema-path configuration. Tests use `lib/Finvoice3.0.xsd`, independently of
@@ -141,10 +125,28 @@ their working directory.
 
 ## Using the library in another project
 
-1. Copy the generated library file (.a or .lib) to your project.
-2. Copy header files to your project.
+With the library source included as a subdirectory:
 
-Add these files to you project following the instruction of the build tool of your project.
+```cmake
+add_subdirectory(/path/to/finvoice3-cpp finvoice3-build)
+target_link_libraries(my_application PRIVATE finvoice3::finvoice3)
+```
+
+Alternatively, install the library, headers, schema and CMake package:
+
+```sh
+cmake --install build/library --prefix /path/to/install
+```
+
+Consumers can then configure with that prefix in `CMAKE_PREFIX_PATH` and use:
+
+```cmake
+find_package(finvoice3 CONFIG REQUIRED)
+target_link_libraries(my_application PRIVATE finvoice3::finvoice3)
+```
+
+The target carries the C++17 requirement, public include directory and libxml++
+dependencies. The installed package also exposes `finvoice3_SCHEMA_PATH`.
 
 
 ## Contributing

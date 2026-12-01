@@ -7,25 +7,25 @@ The FINVOICE3-CPP library is a C++ library for generating e-invoices in Finvoice
 ## Technology Stack
 
 - C++ as the programming language
-- qmake as the compiler
+- CMake as the build system
 - Catch2 as the testing tool
 
 ## Project structure
 
-A standard QtCreator subdirs project:
+A standard CMake project (also usable from Qt Creator):
 
 finvoice3-cpp/
 │
 ├── lib/ # library source
 │ ├── (source files)
-│ └── lib.pro # library project file
+│ └── CMakeLists.txt # library target
 │
 ├── test/ # test application
 │ ├── main.cpp
 │ ├── (other test files)
-│ └── test.pro # tests project file
+│ └── CMakeLists.txt # test target and CTest registration
 │
-└── finvoice3-cpp.pro # subdirs project file
+└── CMakeLists.txt # root project
 
 ## Finvoice 3.0 schema file
 
@@ -34,7 +34,7 @@ To understand Finvoice 3.0 structure, read the schema file at lib/Finvoice3.0.xs
 ## Architectural Principles
 
 - A static library
-- Qt subdirs project
+- CMake subdirectory project
 - A "raw" API – the libary provides access point to various Finvoice elements, but does not validate or control how the user modifies the document or its structure
 
 ## Development Guidelines
@@ -45,4 +45,3 @@ To understand Finvoice 3.0 structure, read the schema file at lib/Finvoice3.0.xs
 - If Git or other versions control tools are used, stay in your designated branch – do not create new branches unless explicitly asked to
 - Use the schema file described above to make sure your code changes are valid
 - Read README.md for additional information
-

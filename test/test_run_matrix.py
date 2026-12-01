@@ -33,19 +33,20 @@ class MatrixRunnerTests(unittest.TestCase):
         self.assertEqual(original["ASAN_OPTIONS"], "verbosity=1:detect_leaks=0")
         self.assertNotIn("UBSAN_OPTIONS", original)
 
-    def test_configuration_never_inherits_a_catch_prefix_or_reuses_release_for_sanitizers(self):
-        arguments = run_matrix.qmake_arguments("/usr/bin/clang++", "sanitize", {})
-        self.assertIn("QMAKE_CXX=/usr/bin/clang++", arguments)
-        self.assertIn("QMAKE_LINK=/usr/bin/clang++", arguments)
-        self.assertIn("CONFIG+=debug", arguments)
-        self.assertIn("CONFIG-=release", arguments)
-        self.assertIn("CONFIG+=finvoice_sanitize", arguments)
-        self.assertIn("CATCH2_INSTALL_DIR=", arguments)
-        release = run_matrix.qmake_arguments("g++", "release", {"prefix": "/custom/catch"})
-        self.assertIn("CONFIG+=release", release)
-        self.assertIn("CONFIG-=debug", release)
-        self.assertIn("CONFIG-=finvoice_sanitize", release)
-        self.assertIn("CATCH2_INSTALL_DIR=/custom/catch", release)
+    def test_configuration_selects_cmake_compiler_mode_and_dependency_discovery(self):
+        arguments = run_matrix.cmake_arguments("/usr/bin/clang++", "sanitize", {})
+        self.assertIn("-DCMAKE_CXX_COMPILER=/usr/bin/clang++", arguments)
+        self.assertIn("-DCMAKE_BUILD_TYPE=Debug", arguments)
+        self.assertIn("-DFINVOICE_ENABLE_SANITIZERS=ON", arguments)
+        self.assertIn("-DFINVOICE_CATCH2_DISCOVERY=AUTO", arguments)
+        self.assertIn("-DFINVOICE_TEST_FILTER=", arguments)
+        release = run_matrix.cmake_arguments("g++", "release", {"prefix": "/custom/catch"})
+        self.assertIn("-DCMAKE_BUILD_TYPE=Release", release)
+        self.assertIn("-DFINVOICE_ENABLE_SANITIZERS=OFF", release)
+        self.assertIn("-DFINVOICE_CATCH2_DISCOVERY=CONFIG", release)
+        self.assertIn("-DFINVOICE_CATCH2_PREFIX=/custom/catch", release)
+        pkgconfig = run_matrix.cmake_arguments("g++", "debug", {"pkgconfig": "/selected"})
+        self.assertIn("-DFINVOICE_CATCH2_DISCOVERY=PKGCONFIG", pkgconfig)
 
     def report(self, xml):
         with tempfile.TemporaryDirectory() as directory:
@@ -79,18 +80,19 @@ class MatrixRunnerTests(unittest.TestCase):
 
     def configuration(self, directory, **changes):
         arguments = dict(source=Path(directory), directory=Path(directory) / "configuration",
-                         qmake="qmake", make="make", compiler="g++", mode="sanitize",
+                         cmake="cmake", compiler="g++", mode="sanitize",
                          dependency={"label": "system"}, environment={}, jobs=2,
                          selection="", seed=12345)
         arguments.update(changes)
-        return run_matrix.run_configuration(**arguments)
+        with patch.object(run_matrix, "read_test_executable", return_value=Path(directory) / "finvoice3_tests"):
+            return run_matrix.run_configuration(**arguments)
 
     def test_build_failure_does_not_attempt_to_run_tests(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(run_matrix, "run_command", side_effect=[0, 2]) as command:
                 result = self.configuration(directory)
         self.assertEqual(result["status"], "failed")
-        self.assertEqual(result["stage"], "build-lib")
+        self.assertEqual(result["stage"], "build")
         self.assertEqual(command.call_count, 2)
 
     def test_passing_report_and_process_are_both_required(self):
@@ -100,7 +102,7 @@ class MatrixRunnerTests(unittest.TestCase):
                     (0, dict(report, errors=1), "failed")]
         for code, counts, status in examples:
             with self.subTest(code=code, counts=counts), tempfile.TemporaryDirectory() as directory:
-                with patch.object(run_matrix, "run_command", side_effect=[0, 0, 0, 0, code]):
+                with patch.object(run_matrix, "run_command", side_effect=[0, 0, code]):
                     with patch.object(run_matrix, "read_junit", return_value=counts):
                         result = self.configuration(directory)
                 self.assertEqual(result["status"], status)
@@ -113,16 +115,20 @@ class MatrixRunnerTests(unittest.TestCase):
         self.assertEqual(result["status"], "failed")
         self.assertIn("missing report", result["report_error"])
 
-    def test_filter_is_explicit_and_compiler_flags_reach_both_subprojects(self):
+    def test_filter_is_explicit_and_build_uses_the_same_cmake_tree_and_configuration(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(run_matrix, "run_command", return_value=0) as command:
                 with patch.object(run_matrix, "read_junit", return_value=dict(entries=1, failures=0, errors=0, skipped=0)):
                     result = self.configuration(directory, selection="~[regression]")
         self.assertEqual(result["status"], "passed")
-        self.assertEqual(command.call_count, 5)
-        for index in (0, 2):
-            self.assertIn("CONFIG+=finvoice_sanitize", command.call_args_list[index].args[0])
-            self.assertIn("QMAKE_CXX=g++", command.call_args_list[index].args[0])
+        self.assertEqual(command.call_count, 3)
+        configure = command.call_args_list[0].args[0]
+        build = command.call_args_list[1].args[0]
+        self.assertIn("-DFINVOICE_ENABLE_SANITIZERS=ON", configure)
+        self.assertIn("-DCMAKE_CXX_COMPILER=g++", configure)
+        self.assertIn("-DFINVOICE_TEST_FILTER=~[regression]", configure)
+        self.assertEqual(configure[configure.index("-B") + 1], build[build.index("--build") + 1])
+        self.assertEqual(build[build.index("--config") + 1], "Debug")
         self.assertEqual(command.call_args_list[-1].args[0][-1], "~[regression]")
         self.assertIn("detect_leaks=1", command.call_args_list[-1].args[2]["ASAN_OPTIONS"])
 
@@ -137,8 +143,8 @@ class MatrixRunnerTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertEqual(configuration.call_count, 2)
             for call in configuration.call_args_list:
-                self.assertEqual(call.args[9], "")
-            self.assertEqual({call.args[5] for call in configuration.call_args_list}, {"debug", "release"})
+                self.assertEqual(call.kwargs["selection"], "")
+            self.assertEqual({call.kwargs["mode"] for call in configuration.call_args_list}, {"debug", "release"})
 
     def test_missing_requested_compiler_is_an_error_before_creating_builds(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -150,7 +156,8 @@ class MatrixRunnerTests(unittest.TestCase):
             self.assertEqual(list(Path(directory).iterdir()), [])
 
     def test_dependency_environment_is_isolated_from_ambient_catch_prefix(self):
-        original = {"CATCH2_INSTALL_DIR": "/wrong", "PKG_CONFIG_PATH": "/existing"}
+        original = {"CATCH2_INSTALL_DIR": "/wrong", "Catch2_DIR": "/wrong/config",
+                    "PKG_CONFIG_PATH": "/existing"}
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(run_matrix, "run_command", return_value=0) as command:
                 with patch.object(run_matrix, "read_junit", return_value=dict(entries=1, failures=0, errors=0, skipped=0)):
@@ -159,8 +166,10 @@ class MatrixRunnerTests(unittest.TestCase):
         for call in command.call_args_list:
             environment = call.args[2]
             self.assertNotIn("CATCH2_INSTALL_DIR", environment)
+            self.assertNotIn("Catch2_DIR", environment)
             self.assertEqual(environment["PKG_CONFIG_PATH"], "/selected" + run_matrix.os.pathsep + "/existing")
-        self.assertEqual(original, {"CATCH2_INSTALL_DIR": "/wrong", "PKG_CONFIG_PATH": "/existing"})
+        self.assertEqual(original, {"CATCH2_INSTALL_DIR": "/wrong", "Catch2_DIR": "/wrong/config",
+                                    "PKG_CONFIG_PATH": "/existing"})
 
     def test_relative_tool_paths_are_resolved_before_changing_build_directories(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -172,8 +181,43 @@ class MatrixRunnerTests(unittest.TestCase):
                             code = run_matrix.main(["--build-root", directory, "--compiler", "g++"])
             self.assertEqual(code, 0)
             for call in configuration.call_args_list:
-                for index in (2, 3, 4):
-                    self.assertTrue(Path(call.args[index]).is_absolute())
+                for name in ("cmake", "compiler"):
+                    self.assertTrue(Path(call.kwargs[name]).is_absolute())
+
+    def test_executable_manifest_supports_generator_specific_layouts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            executable = root / "test" / "Debug" / "finvoice3_tests"
+            executable.parent.mkdir(parents=True)
+            executable.touch()
+            manifest = root / "test-executable-Debug.txt"
+            manifest.write_text(str(executable) + "\n", encoding="utf-8")
+            self.assertEqual(run_matrix.read_test_executable(root, "Debug"), executable)
+            for invalid in ("", "relative/path", str(root / "missing")):
+                manifest.write_text(invalid, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    run_matrix.read_test_executable(root, "Debug")
+
+    def test_missing_executable_manifest_prevents_test_execution(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(run_matrix, "run_command", return_value=0) as command:
+                with patch.object(run_matrix, "read_test_executable", side_effect=FileNotFoundError("no manifest")):
+                    result = run_matrix.run_configuration(
+                        source=Path(directory), directory=Path(directory) / "row",
+                        cmake="cmake", compiler="g++", mode="debug", dependency={},
+                        environment={}, jobs=2, selection="", seed=12345)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["stage"], "locate-tests")
+        self.assertIn("no manifest", result["execution_error"])
+        self.assertEqual(command.call_count, 2)
+
+    def test_generator_selection_is_forwarded_without_shell_splitting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(run_matrix, "run_command", return_value=0) as command:
+                with patch.object(run_matrix, "read_junit", return_value=dict(entries=1, failures=0, errors=0, skipped=0)):
+                    result = self.configuration(directory, generator="Unix Makefiles")
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(command.call_args_list[0].args[0][-2:], ["-G", "Unix Makefiles"])
 
 
 if __name__ == "__main__":
