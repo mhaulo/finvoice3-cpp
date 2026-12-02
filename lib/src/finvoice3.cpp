@@ -89,7 +89,7 @@ xmlpp::Document* Finvoice3::getDocument() const
 
 std::string Finvoice3::toString() const
 {
-    return document->write_to_string_formatted();
+    return document->write_to_string_formatted("ISO-8859-15");
 }
 
 Finvoice* Finvoice3::root()
